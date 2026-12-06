@@ -1,0 +1,1001 @@
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Eye,
+  EyeOff,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { api } from '../../models/apiClient';
+import type { DedicationContent, User } from '../../models/types';
+import { OfflineIndicator } from '../components/OfflineIndicator';
+import { PWAInstallButton } from '../components/PWAInstallButton';
+
+const HERO_SLIDES = [
+  {
+    src: '/assets/aistudio/LSED_620c36d1.png',
+    alt: 'Dédicace, photo LSED',
+    label: 'Lycée Scientifique d’Excellence de Diourbel — LSED',
+  },
+  {
+    src: '/assets/aistudio/EMS_98103a79.png',
+    alt: 'Dédicace, photo EMS',
+    label: 'École Militaire de Santé — EMS',
+  },
+  {
+    src: '/assets/aistudio/PMS_6de7d38c.png',
+    alt: 'Dédicace, photo PMS',
+    label: 'Prytanée Militaire de Saint-Louis — PMS',
+  },
+  {
+    src: '/assets/aistudio/EPT_6a6b84f9.png',
+    alt: 'Dédicace, photo EPT',
+    label: 'École Polytechnique de Thiès — EPT',
+  },
+];
+
+const SCHOOLS = [
+  { name: 'ESTM', full: 'École Supérieure de Technologie et de Management', src: '/assets/aistudio/ESTM_79887b51.png' },
+  { name: 'PMS', full: 'Prytanée Militaire de Saint-Louis', src: '/assets/aistudio/AB_907d218d.png' },
+  { name: 'EPT', full: 'École Polytechnique de Thiès', src: '/assets/aistudio/EPT1_b72565f3.png' },
+  { name: 'EMS', full: 'École Militaire de Santé', src: '/assets/aistudio/EMS1_fbe57850.png' },
+  { name: 'LSED', full: "Lycée Scientifique d'Excellence", src: '/assets/aistudio/LSED1_50fc8d20.png' },
+];
+
+type AuthTab = 'login' | 'register' | 'forgot';
+
+export function AuthView({
+  installed,
+  onSessionReady,
+}: {
+  installed: boolean;
+  onSessionReady: (user: User, token: string, nextView?: 'programme' | 'admin') => void;
+}) {
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [tab, setTab] = useState<AuthTab>('login');
+  const [showPwd, setShowPwd] = useState(false);
+
+  // Dedication state
+  const [dedicationStep, setDedicationStep] = useState<'hint' | 'password' | 'unlocked'>('hint');
+  const [dedicationData, setDedicationData] = useState<DedicationContent | null>(null);
+  const [secretInput, setSecretInput] = useState('');
+  const [secretError, setSecretError] = useState(false);
+  const [shaking, setShaking] = useState(false);
+  const secretInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Forms state
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [recoveryInput, setRecoveryInput] = useState('');
+  const [seedStarter, setSeedStarter] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [recoveryCodeDisplay, setRecoveryCodeDisplay] = useState('');
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mq.matches) return;
+    const timer = setInterval(() => {
+      setSlideIdx((i) => (i + 1) % HERO_SLIDES.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    api
+      .dedicationStatus()
+      .then((res) => {
+        if (res.ok) {
+          setDedicationData(res);
+          setDedicationStep('unlocked');
+        }
+      })
+      .catch(() => {
+        // ignore
+      });
+  }, []);
+
+  const switchAuthTab = (next: AuthTab) => {
+    setTab(next);
+    setError('');
+    setSuccess('');
+    setPassword('');
+    setPasswordConfirm('');
+    setShowPwd(false);
+  };
+
+  const handleInstallAdmin = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      const res = await api.installAdmin({
+        username: username.trim(),
+        password,
+        passwordConfirm,
+        seedStarter,
+      });
+      setRecoveryCodeDisplay(res.recoveryCode);
+      onSessionReady(res.user, res.token, 'admin');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setBusy(true);
+    try {
+      const res = await api.login({ username: username.trim(), password });
+      onSessionReady(res.user, res.token, 'programme');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRegister = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setRecoveryCodeDisplay('');
+    setBusy(true);
+    try {
+      const res = await api.register({
+        username: username.trim(),
+        password,
+        passwordConfirm,
+        seedStarter,
+      });
+      setRecoveryCodeDisplay(res.recoveryCode);
+      setSuccess(res.message);
+      setTab('login');
+      setPassword('');
+      setPasswordConfirm('');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReset = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setRecoveryCodeDisplay('');
+    setBusy(true);
+    try {
+      const res = await api.resetPassword({
+        username: username.trim(),
+        code: recoveryInput.trim(),
+        password,
+        passwordConfirm,
+      });
+      setRecoveryCodeDisplay(res.recoveryCode);
+      setSuccess(res.message);
+      setTab('login');
+      setPassword('');
+      setPasswordConfirm('');
+      setRecoveryInput('');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDedicationSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSecretError(false);
+    try {
+      const res = await api.unlockDedication(secretInput.trim());
+      if (res.ok) {
+        setDedicationData(res);
+        setDedicationStep('unlocked');
+        setSecretInput('');
+      }
+    } catch {
+      setSecretError(true);
+      setShaking(true);
+      setSecretInput('');
+      secretInputRef.current?.focus();
+      setTimeout(() => setShaking(false), 420);
+    }
+  };
+
+  const handleLockDedication = async () => {
+    await api.lockDedication().catch(() => {});
+    setDedicationData(null);
+    setDedicationStep('hint');
+  };
+
+  const copyRecovery = async () => {
+    if (!recoveryCodeDisplay) return;
+    try {
+      await navigator.clipboard.writeText(recoveryCodeDisplay);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      // fallback ignore
+    }
+  };
+
+  const currentSlide = HERO_SLIDES[slideIdx];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--paper)]">
+      <OfflineIndicator />
+
+      {/* ====================================================================
+          PARTIE HAUTE : Vitrine Émeraude & Images qui défilent
+         ==================================================================== */}
+      <section className="glar-hero-surface relative text-white pb-20 sm:pb-24">
+        <div
+          className="h-1.5 w-full"
+          style={{
+            background:
+              'linear-gradient(90deg, var(--vert) 0 33.33%, var(--ambre) 33.33% 66.66%, var(--rouge) 66.66% 100%)',
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="mx-auto max-w-[1060px] px-4 sm:px-8 pt-6 sm:pt-8">
+          {/* Barre supérieure d'identité */}
+          <header className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="grid place-items-center h-11 w-11 rounded-xl bg-white text-[var(--brand-obsidian)] font-display font-extrabold text-base shadow-lg">
+                L3
+              </span>
+              <div>
+                <span className="block font-display font-bold text-lg sm:text-xl leading-tight tracking-tight">
+                  GLAR Portal
+                </span>
+                <span className="block text-xs sm:text-sm text-[#9fc4bb]">
+                  Génie Logiciel et Administration Réseaux
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <a
+                href="#espace-acces"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-white/20 transition-colors"
+              >
+                <span>{installed ? 'Accéder à mon espace' : 'Installer la plateforme'}</span>
+              </a>
+            </div>
+          </header>
+
+          {/* Titre éditorial */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-8 sm:mt-10 text-center max-w-3xl mx-auto space-y-3"
+          >
+            <h1 className="font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-white">
+              Vos révisions de <span className="text-[var(--gold)]">Licence 3</span>, matière par matière.
+            </h1>
+            <p className="text-sm sm:text-base text-[#c3dcd5] max-w-[58ch] mx-auto leading-relaxed">
+              Organisez vos semestres, vos UE et vos matières. Centralisez vos supports de cours, vidéos, notes et la préparation de votre soutenance.
+            </p>
+          </motion.div>
+
+          {/* Grand Carrousel Panoramique */}
+          <motion.section
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-8 relative mx-auto max-w-[960px] overflow-hidden rounded-2xl sm:rounded-3xl aspect-[16/10] sm:aspect-[16/9] bg-[#031411] border border-white/15 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)]"
+            aria-roledescription="carrousel"
+            aria-label="Dédicace d'excellence"
+          >
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentSlide.src}
+                initial={{ opacity: 0, scale: 1.03 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.65, ease: 'easeOut' }}
+                className="absolute inset-0"
+              >
+                <img
+                  src={currentSlide.src}
+                  alt={currentSlide.alt}
+                  className="h-full w-full object-cover"
+                />
+              </motion.div>
+            </AnimatePresence>
+
+            <button
+              type="button"
+              onClick={() => setSlideIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+              aria-label="Photo précédente"
+              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 grid place-items-center h-10 w-10 rounded-full border border-white/20 bg-[#041613]/65 backdrop-blur-sm hover:bg-[#041613]/90 text-white cursor-pointer transition-all"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
+              aria-label="Photo suivante"
+              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 grid place-items-center h-10 w-10 rounded-full border border-white/20 bg-[#041613]/65 backdrop-blur-sm hover:bg-[#041613]/90 text-white cursor-pointer transition-all"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+
+            <div
+              className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 px-5 pb-4 pt-16 sm:px-7 sm:pb-5"
+              style={{
+                background:
+                  'linear-gradient(to top, rgba(3, 18, 15, 0.94) 0%, rgba(3, 18, 15, 0.55) 55%, transparent 100%)',
+              }}
+            >
+              <div>
+                <span className="block text-[11px] font-semibold uppercase tracking-widest text-[var(--gold)]">
+                  Dédicace d&apos;excellence
+                </span>
+                <span className="block font-display text-base sm:text-lg font-bold text-white mt-0.5">
+                  {currentSlide.label}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {HERO_SLIDES.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setSlideIdx(idx)}
+                    aria-label={`Photo ${idx + 1}`}
+                    aria-current={idx === slideIdx ? 'true' : undefined}
+                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                      idx === slideIdx ? 'w-7 bg-[var(--gold)]' : 'w-2 bg-white/45 hover:bg-white/75'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+          </motion.section>
+
+          {/* Établissements d'honneur */}
+          <div className="mt-8 grid grid-cols-5 gap-3 sm:gap-5 max-w-[460px] mx-auto">
+            {SCHOOLS.map((school, idx) => (
+              <div
+                key={school.name}
+                title={school.full}
+                className="glar-school grid justify-items-center gap-2"
+                style={{ ['--i' as string]: idx }}
+              >
+                <div className="glar-school-img h-14 w-14 sm:h-16 sm:w-16 overflow-hidden rounded-full border-2 border-white/35 bg-[#06201c] shadow-lg">
+                  <img
+                    src={school.src}
+                    alt={school.name}
+                    className="h-full w-full object-cover object-[center_20%]"
+                  />
+                </div>
+                <span className="text-xs font-semibold tracking-wide text-[#c3dcd5] transition-colors">
+                  {school.name}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          PARTIE BASSE (SOUS LES IMAGES QUI DÉFILENT) : Formulaire & Dédicace
+         ==================================================================== */}
+      <main id="espace-acces" className="relative z-10 flex-1 px-4 sm:px-8 -mt-12 pb-16">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.14 }}
+          className="mx-auto max-w-[960px] grid grid-cols-1 lg:grid-cols-[1.25fr_0.85fr] gap-6 items-start"
+        >
+          {/* Carte principale : Connexion / Inscription / Installation Admin */}
+          <div className="glar-card-elevated p-6 sm:p-8">
+            {!installed ? (
+              <div className="space-y-5">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>Installation initiale de la plateforme</span>
+                </div>
+                <div>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--ink)]">
+                    Installer le compte Administrateur
+                  </h2>
+                  <p className="mt-1.5 text-sm text-[var(--ink-soft)]">
+                    Créez le compte administrateur principal pour superviser tous les comptes étudiants et précharger le programme L3 GLAR.
+                  </p>
+                </div>
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-xl border border-[#f0c2ba] bg-[var(--rouge-tint)] px-3.5 py-3 text-sm text-[var(--rouge-ink)]"
+                  >
+                    <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleInstallAdmin} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="admin-user" className="block text-sm font-semibold">
+                      Identifiant administrateur
+                    </label>
+                    <input
+                      id="admin-user"
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={30}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      className="glar-input"
+                      placeholder="ex : admin"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="admin-pass" className="block text-sm font-semibold">
+                      Mot de passe administrateur
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="admin-pass"
+                        type={showPwd ? 'text' : 'password'}
+                        required
+                        minLength={8}
+                        maxLength={72}
+                        autoComplete="new-password"
+                        className="glar-input pr-11"
+                        placeholder="8 caractères minimum, lettre + chiffre"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPwd((v) => !v)}
+                        aria-label={showPwd ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
+                      >
+                        {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="admin-pass-confirm" className="block text-sm font-semibold">
+                      Confirmer le mot de passe
+                    </label>
+                    <input
+                      id="admin-pass-confirm"
+                      type={showPwd ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      maxLength={72}
+                      autoComplete="new-password"
+                      className="glar-input"
+                      value={passwordConfirm}
+                      onChange={(e) => setPasswordConfirm(e.target.value)}
+                    />
+                  </div>
+
+                  <label className="flex items-start gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--paper)]/70 p-3.5 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={seedStarter}
+                      onChange={(e) => setSeedStarter(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 accent-[var(--brand)]"
+                    />
+                    <span>
+                      Précharger le programme officiel L3 GLAR (Semestres 5 &amp; 6 et supports de cours).
+                    </span>
+                  </label>
+
+                  <button type="submit" disabled={busy} className="glar-btn glar-btn-primary w-full h-12 text-base">
+                    {busy ? 'Installation en cours…' : 'Installer et ouvrir GLAR Portal'}
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--ink)]">
+                      Espace de révision
+                    </h2>
+                    <p className="mt-1 text-sm text-[var(--ink-soft)]">
+                      Connectez-vous pour retrouver vos matières, vos cours et vos notes.
+                    </p>
+                  </div>
+                </div>
+
+                {tab !== 'forgot' && (
+                  <div
+                    className="grid grid-cols-2 gap-1 my-5 p-1 rounded-xl bg-[var(--line-soft)]"
+                    role="tablist"
+                    aria-label="Accès au compte"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === 'login'}
+                      onClick={() => switchAuthTab('login')}
+                      className={`h-10 rounded-lg text-sm font-semibold cursor-pointer transition-all ${
+                        tab === 'login'
+                          ? 'bg-white text-[var(--ink)] shadow-xs'
+                          : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      Se connecter
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === 'register'}
+                      onClick={() => switchAuthTab('register')}
+                      className={`h-10 rounded-lg text-sm font-semibold cursor-pointer transition-all ${
+                        tab === 'register'
+                          ? 'bg-white text-[var(--ink)] shadow-xs'
+                          : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      Créer un compte
+                    </button>
+                  </div>
+                )}
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-xl border border-[#f0c2ba] bg-[var(--rouge-tint)] px-3.5 py-3 text-sm text-[var(--rouge-ink)] mb-4"
+                  >
+                    <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                {success && (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2.5 rounded-xl border border-[#b4dec8] bg-[var(--vert-tint)] px-3.5 py-3 text-sm text-[var(--vert-ink)] mb-4"
+                  >
+                    <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
+                    <span>{success}</span>
+                  </div>
+                )}
+
+                {recoveryCodeDisplay && (
+                  <div
+                    role="status"
+                    className="mb-4 rounded-xl border border-dashed border-[var(--ambre)] bg-[var(--ambre-tint)] p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-bold text-[var(--ink)]">Votre code de récupération</p>
+                      <button
+                        type="button"
+                        onClick={copyRecovery}
+                        className="inline-flex items-center gap-1 rounded-lg bg-white/80 px-2.5 py-1 text-xs font-semibold text-[var(--ink)] hover:bg-white cursor-pointer"
+                      >
+                        {copiedCode ? <Check className="h-3.5 w-3.5 text-[var(--vert)]" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiedCode ? 'Copié' : 'Copier'}
+                      </button>
+                    </div>
+                    <p className="my-1.5 font-mono-num font-bold text-xl tracking-wider text-[var(--ink)] select-all break-all">
+                      {recoveryCodeDisplay}
+                    </p>
+                    <p className="text-xs text-[var(--ambre-ink)]">
+                      Notez-le dans un endroit sûr. Il vous permettra de réinitialiser votre mot de passe en cas d&apos;oubli et ne sera plus affiché.
+                    </p>
+                  </div>
+                )}
+
+                {tab === 'login' && (
+                  <div>
+                    <form onSubmit={handleLogin} className="space-y-4">
+                      <div className="space-y-1.5">
+                        <label htmlFor="login-username" className="block text-sm font-semibold">
+                          Nom d&apos;utilisateur
+                        </label>
+                        <input
+                          id="login-username"
+                          type="text"
+                          required
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          autoComplete="username"
+                          className="glar-input"
+                          placeholder="ex : babacar"
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label htmlFor="login-password" className="block text-sm font-semibold">
+                          Mot de passe
+                        </label>
+                        <div className="relative">
+                          <input
+                            id="login-password"
+                            type={showPwd ? 'text' : 'password'}
+                            required
+                            autoComplete="current-password"
+                            className="glar-input pr-11"
+                            placeholder="Votre mot de passe"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPwd((v) => !v)}
+                            aria-label={showPwd ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
+                          >
+                            {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <button type="submit" disabled={busy} className="glar-btn glar-btn-primary w-full h-12 text-base">
+                        {busy ? 'Connexion…' : 'Se connecter'}
+                      </button>
+                    </form>
+
+                    <p className="mt-4 text-center text-sm">
+                      <button
+                        type="button"
+                        onClick={() => switchAuthTab('forgot')}
+                        className="font-semibold text-[var(--brand)] underline underline-offset-4 hover:text-[var(--brand-deep)] cursor-pointer"
+                      >
+                        Mot de passe oublié ?
+                      </button>
+                    </p>
+                  </div>
+                )}
+
+                {tab === 'register' && (
+                  <form onSubmit={handleRegister} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="register-username" className="block text-sm font-semibold">
+                        Nom d&apos;utilisateur souhaité
+                      </label>
+                      <input
+                        id="register-username"
+                        type="text"
+                        required
+                        minLength={3}
+                        maxLength={30}
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        autoComplete="username"
+                        className="glar-input"
+                        placeholder="ex : babacar"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="register-password" className="block text-sm font-semibold">
+                        Mot de passe
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="register-password"
+                          type={showPwd ? 'text' : 'password'}
+                          required
+                          minLength={8}
+                          maxLength={72}
+                          autoComplete="new-password"
+                          className="glar-input pr-11"
+                          placeholder="Choisissez un mot de passe"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPwd((v) => !v)}
+                          aria-label={showPwd ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
+                        >
+                          {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
+                      <p className="text-xs text-[var(--mute)]">
+                        8 caractères minimum, avec au moins une lettre et un chiffre.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="register-confirm" className="block text-sm font-semibold">
+                        Confirmer le mot de passe
+                      </label>
+                      <input
+                        id="register-confirm"
+                        type={showPwd ? 'text' : 'password'}
+                        required
+                        minLength={8}
+                        maxLength={72}
+                        autoComplete="new-password"
+                        className="glar-input"
+                        placeholder="Saisissez-le une seconde fois"
+                        value={passwordConfirm}
+                        onChange={(e) => setPasswordConfirm(e.target.value)}
+                      />
+                    </div>
+
+                    <label className="flex items-start gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--paper)]/70 p-3.5 text-sm cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={seedStarter}
+                        onChange={(e) => setSeedStarter(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 accent-[var(--brand)]"
+                      />
+                      <span>
+                        Préparer mon espace avec le programme L3 GLAR et ses supports de cours.
+                      </span>
+                    </label>
+
+                    <button type="submit" disabled={busy} className="glar-btn glar-btn-primary w-full h-12 text-base">
+                      {busy ? 'Création…' : 'Créer mon compte'}
+                    </button>
+                  </form>
+                )}
+
+                {tab === 'forgot' && (
+                  <div className="mt-2 space-y-4">
+                    <div>
+                      <h3 className="font-display text-xl font-bold text-[var(--ink)]">
+                        Réinitialiser le mot de passe
+                      </h3>
+                      <p className="mt-1 text-sm text-[var(--ink-soft)]">
+                        Saisissez votre nom d&apos;utilisateur et le code de récupération reçu à la création de votre compte.
+                      </p>
+                    </div>
+
+                    <form onSubmit={handleReset} className="space-y-3.5">
+                      <div className="space-y-1.5">
+                        <label htmlFor="forgot-username" className="block text-sm font-semibold">
+                          Nom d&apos;utilisateur
+                        </label>
+                        <input
+                          id="forgot-username"
+                          type="text"
+                          required
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          className="glar-input"
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label htmlFor="forgot-code" className="block text-sm font-semibold">
+                          Code de récupération
+                        </label>
+                        <input
+                          id="forgot-code"
+                          type="text"
+                          required
+                          autoCapitalize="characters"
+                          autoCorrect="off"
+                          autoComplete="off"
+                          className="glar-input font-mono-num"
+                          placeholder="XXXX-XXXX-XXXX-XXXX"
+                          value={recoveryInput}
+                          onChange={(e) => setRecoveryInput(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label htmlFor="forgot-password" className="block text-sm font-semibold">
+                          Nouveau mot de passe
+                        </label>
+                        <input
+                          id="forgot-password"
+                          type="password"
+                          required
+                          minLength={8}
+                          maxLength={72}
+                          autoComplete="new-password"
+                          className="glar-input"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                        />
+                        <p className="text-xs text-[var(--mute)]">
+                          8 caractères minimum, avec au moins une lettre et un chiffre.
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label htmlFor="forgot-confirm" className="block text-sm font-semibold">
+                          Confirmer le nouveau mot de passe
+                        </label>
+                        <input
+                          id="forgot-confirm"
+                          type="password"
+                          required
+                          minLength={8}
+                          maxLength={72}
+                          autoComplete="new-password"
+                          className="glar-input"
+                          value={passwordConfirm}
+                          onChange={(e) => setPasswordConfirm(e.target.value)}
+                        />
+                      </div>
+
+                      <button type="submit" disabled={busy} className="glar-btn glar-btn-primary w-full h-12 text-base">
+                        {busy ? 'Réinitialisation…' : 'Réinitialiser le mot de passe'}
+                      </button>
+                    </form>
+
+                    <p className="text-center text-sm">
+                      <button
+                        type="button"
+                        onClick={() => switchAuthTab('login')}
+                        className="font-semibold text-[var(--brand)] underline underline-offset-4 hover:text-[var(--brand-deep)] cursor-pointer"
+                      >
+                        Retour à la connexion
+                      </button>
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Colonne latérale basse : Dédicace verrouillée & Installation PWA */}
+          <div className="space-y-5">
+            <section
+              aria-label="Dédicace"
+              className={`rounded-2xl bg-[var(--brand-deep)] text-white border border-white/10 p-6 shadow-xl ${
+                shaking ? 'glar-shake' : ''
+              }`}
+            >
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[var(--gold)] mb-3">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Dédicace privée</span>
+              </div>
+
+              {dedicationStep === 'hint' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDedicationStep('password');
+                    setSecretError(false);
+                    setTimeout(() => secretInputRef.current?.focus(), 40);
+                  }}
+                  className="flex items-start gap-3.5 w-full text-left cursor-pointer group"
+                >
+                  <span className="grid place-items-center h-10 w-10 rounded-xl bg-white/10 text-[var(--gold)] shrink-0">
+                    <Lock className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <strong className="block font-display text-lg font-bold group-hover:underline">
+                      Code source du cœur
+                    </strong>
+                    <span className="block text-sm text-[#b5d3cb] mt-0.5">
+                      Touchez ici pour déverrouiller la source d&apos;inspiration
+                    </span>
+                  </span>
+                </button>
+              )}
+
+              {dedicationStep === 'password' && (
+                <form onSubmit={handleDedicationSubmit} className="space-y-3">
+                  <label htmlFor="dedication-secret-input" className="block text-sm font-semibold">
+                    Mot de passe secret
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      ref={secretInputRef}
+                      id="dedication-secret-input"
+                      type="password"
+                      className="glar-input bg-white/95"
+                      placeholder="Mot de passe"
+                      autoComplete="off"
+                      value={secretInput}
+                      onChange={(e) => setSecretInput(e.target.value)}
+                    />
+                    <button type="submit" className="glar-btn glar-btn-primary shrink-0">
+                      Ouvrir
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between min-h-[24px]">
+                    {secretError ? (
+                      <p role="alert" className="text-sm font-semibold text-[#ffb3a8]">
+                        Mot de passe incorrect.
+                      </p>
+                    ) : (
+                      <span />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setDedicationStep('hint')}
+                      className="glar-btn glar-btn-sm text-[#c3dcd5] hover:bg-white/10 hover:text-white"
+                    >
+                      Annuler
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {dedicationStep === 'unlocked' && dedicationData && (
+                <div className="flex items-center gap-4">
+                  <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-full border-[3px] border-[var(--gold)] bg-[#06201c]">
+                    <img
+                      src={dedicationData.photo || '/api/dedication/photo'}
+                      alt={dedicationData.nom || 'Dédicace'}
+                      className="h-full w-full object-cover object-[center_22%]"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-[#b5d3cb]">{dedicationData.intro}</p>
+                    <h3 className="font-display text-2xl sm:text-3xl font-bold text-[var(--gold)] leading-tight">
+                      {dedicationData.nom}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLockDedication}
+                    title="Verrouiller la dédicace"
+                    aria-label="Verrouiller la dédicace"
+                    className="p-2 rounded-lg text-[#c3dcd5] hover:bg-white/10 hover:text-white cursor-pointer"
+                  >
+                    <Lock className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </section>
+
+            {/* Carte d'installation PWA */}
+            <div className="glar-card p-5 space-y-3">
+              <div className="flex items-center gap-3">
+                <img
+                  src="/pwa-192x192.png"
+                  alt="Icône GLAR Portal"
+                  className="h-11 w-11 rounded-xl border border-[var(--line)]"
+                />
+                <div>
+                  <h3 className="font-display text-base font-bold text-[var(--ink)]">
+                    Application PWA installable
+                  </h3>
+                  <p className="text-xs text-[var(--ink-soft)]">
+                    Accédez à vos cours depuis votre mobile ou ordinateur, même hors ligne.
+                  </p>
+                </div>
+              </div>
+              <PWAInstallButton />
+            </div>
+          </div>
+        </motion.div>
+
+        <p className="mt-10 text-xs text-[var(--mute)] text-center">
+          &copy; {new Date().getFullYear()} Licence 3 GLAR · Espace de révision &amp; Soutenance
+        </p>
+      </main>
+    </div>
+  );
+}
