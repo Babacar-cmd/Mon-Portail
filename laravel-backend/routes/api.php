@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DedicationController;
 use App\Http\Controllers\MatiereController;
+use App\Http\Controllers\PortailController;
 use App\Http\Controllers\ProgrammeController;
 use App\Http\Controllers\SoutenanceController;
 use App\Http\Controllers\VideoController;
@@ -17,6 +18,8 @@ Route::post('/install', [AuthController::class, 'installAdmin'])->middleware('th
 Route::middleware('throttle:12,1')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login']);
     Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/verify-email', [AuthController::class, 'verifyEmail']);
+    Route::post('/auth/resend-code', [AuthController::class, 'resendVerificationCode']);
     Route::post('/auth/reset', [AuthController::class, 'resetPassword']);
     Route::post('/dedication/unlock', [DedicationController::class, 'unlock']);
 });
@@ -29,6 +32,11 @@ Route::middleware(['auth:sanctum', 'throttle:90,1'])->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::post('/account/password', [AuthController::class, 'changePassword']);
     Route::post('/account/recovery', [AuthController::class, 'regenerateRecoveryCode']);
+
+    Route::get('/portails', [PortailController::class, 'index']);
+    Route::post('/portails', [PortailController::class, 'store']);
+    Route::patch('/portails/{id}', [PortailController::class, 'update']);
+    Route::delete('/portails/{id}', [PortailController::class, 'destroy']);
 
     Route::get('/programme', [ProgrammeController::class, 'index']);
     Route::post('/programme/starter', [ProgrammeController::class, 'importStarter']);

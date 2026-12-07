@@ -1,7 +1,7 @@
 {
-  "name": "glar-portal/laravel-backend",
+  "name": "glar-portail/laravel-backend",
   "type": "project",
-  "description": "Backend Laravel 13 MVC pour GLAR Portal (React PWA + SQL)",
+  "description": "Backend Laravel 13 MVC pour GLAR Portail (React PWA + SQL)",
   "require": {
     "php": "^8.3",
     "laravel/framework": "^13.0",

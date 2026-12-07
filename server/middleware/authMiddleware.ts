@@ -1,11 +1,13 @@
 import type { Request, Response } from 'express';
 import {
   DbUser,
+  ensureDefaultPortailForUser,
   getSessionSecret,
   passwordVersion,
   queryOne,
   verifySessionToken,
 } from '../models/databaseModel.ts';
+import type { DbPortail } from '../models/databaseModel.ts';
 
 export const SESSION_COOKIE_NAME = 'glar_sid';
 
@@ -97,13 +99,14 @@ export async function resolveSessionUser(req: Request): Promise<DbUser | null> {
   const user = await queryOne<DbUser>('SELECT * FROM users WHERE id = ?', [tok.uid]);
   if (!user) return null;
   if (Number(user.is_active) !== 1) return null;
+  if (Number(user.email_verified) !== 1) return null;
   if (user.min_session_ts && tok.t0 < Number(user.min_session_ts)) return null;
   if (passwordVersion(user.password) !== tok.pwv) return null;
   return user;
 }
 
 export async function requireAuth(req: Request, res: Response): Promise<AuthContext | null> {
-  const user = await resolveSessionUser(req, );
+  const user = await resolveSessionUser(req);
   if (!user) {
     res.status(401).json({ error: 'Connexion requise.' });
     return null;
@@ -119,4 +122,34 @@ export async function requireAdmin(req: Request, res: Response): Promise<AuthCon
     return null;
   }
   return ctx;
+}
+
+export async function resolveActivePortail(
+  req: Request,
+  res: Response,
+  userId: number
+): Promise<DbPortail | null> {
+  const rawId =
+    req.headers['x-portail-id'] ??
+    req.query?.portail_id ??
+    (req.body && typeof req.body === 'object' ? (req.body as { portail_id?: unknown }).portail_id : undefined);
+
+  if (rawId !== undefined && rawId !== null && String(rawId).trim() !== '') {
+    const requestedId = Number(rawId);
+    if (!Number.isInteger(requestedId) || requestedId <= 0) {
+      res.status(400).json({ error: 'Identifiant de portail invalide.' });
+      return null;
+    }
+    const owned = await queryOne<DbPortail>('SELECT * FROM portails WHERE id = ? AND user_id = ?', [
+      requestedId,
+      userId,
+    ]);
+    if (!owned) {
+      res.status(403).json({ error: 'Accès refusé à ce portail.' });
+      return null;
+    }
+    return owned;
+  }
+
+  return ensureDefaultPortailForUser(userId);
 }

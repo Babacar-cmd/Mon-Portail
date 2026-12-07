@@ -15,10 +15,14 @@ class User extends Authenticatable
 
     protected $fillable = [
         'username',
+        'email',
+        'email_verified',
+        'email_verified_at',
         'password',
         'recovery_hash',
         'role',
         'is_active',
+        'seed_starter_pending',
         'last_login_at',
     ];
 
@@ -26,7 +30,14 @@ class User extends Authenticatable
 
     protected $casts = [
         'is_active' => 'boolean',
+        'email_verified' => 'boolean',
+        'seed_starter_pending' => 'boolean',
     ];
+
+    public function portails(): HasMany
+    {
+        return $this->hasMany(Portail::class);
+    }
 
     public function semestres(): HasMany
     {

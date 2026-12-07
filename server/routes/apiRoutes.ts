@@ -3,6 +3,7 @@ import * as adminCtrl from '../controllers/adminController.ts';
 import * as authCtrl from '../controllers/authController.ts';
 import * as dedicationCtrl from '../controllers/dedicationController.ts';
 import * as matiereCtrl from '../controllers/matiereController.ts';
+import * as portailCtrl from '../controllers/portailController.ts';
 import * as programmeCtrl from '../controllers/programmeController.ts';
 import * as soutenanceCtrl from '../controllers/soutenanceController.ts';
 import * as videoCtrl from '../controllers/videoController.ts';
@@ -32,13 +33,23 @@ apiRouter.get('/health', authCtrl.health);
 apiRouter.get('/bootstrap', authCtrl.bootstrap);
 apiRouter.post('/install', authCtrl.installAdmin);
 
-// Authentification & Compte
+// Authentification, Vérification E-mail & Compte
 apiRouter.post('/auth/login', authCtrl.login);
 apiRouter.post('/auth/register', authCtrl.register);
+apiRouter.post('/auth/verify-email', authCtrl.verifyEmail);
+apiRouter.post('/auth/resend-code', authCtrl.resendVerificationCode);
 apiRouter.post('/auth/reset', authCtrl.resetPassword);
 apiRouter.post('/auth/logout', authCtrl.logout);
 apiRouter.post('/account/password', authCtrl.changePassword);
 apiRouter.post('/account/recovery', authCtrl.regenerateRecoveryCode);
+apiRouter.post('/account/email/request', authCtrl.requestEmailChange);
+apiRouter.post('/account/email/verify', authCtrl.verifyEmailChange);
+
+// Gestion des Portails personnels (GLAR Portail + Portails créés par l'utilisateur)
+apiRouter.get('/portails', portailCtrl.listPortails);
+apiRouter.post('/portails', portailCtrl.createPortail);
+apiRouter.patch('/portails/:id', portailCtrl.updatePortail);
+apiRouter.delete('/portails/:id', portailCtrl.deletePortail);
 
 // Dédicace verrouillée ("Code source du cœur")
 apiRouter.get('/dedication/status', dedicationCtrl.status);

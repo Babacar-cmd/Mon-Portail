@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import dns from 'dns';
 import fs from 'fs';
 import path from 'path';
 import { Pool } from 'pg';
@@ -7,29 +8,57 @@ import initSqlJs, { type Database as SqlJsDatabase, type SqlValue } from 'sql.js
 
 export type UserRole = 'admin' | 'user';
 export type MatiereStatut = 'A revoir' | 'En cours' | 'Revisée';
+export type PortailTheme = 'emerald' | 'cobalt' | 'amber' | 'burgundy';
 
 export interface DbUser {
   id: number;
   username: string;
+  email: string | null;
+  email_verified: number;
+  email_verified_at: string | null;
   password: string;
   recovery_hash: string | null;
   role: UserRole;
   is_active: number;
+  seed_starter_pending: number;
   min_session_ts: number;
   created_at: string;
   last_login_at: string | null;
+}
+
+export interface DbEmailVerification {
+  id: number;
+  user_id: number;
+  email: string;
+  code_hash: string;
+  attempts: number;
+  expires_at: number;
+  created_at: string;
+}
+
+export interface DbPortail {
+  id: number;
+  user_id: number;
+  nom: string;
+  sous_titre: string;
+  code_badge: string;
+  theme_couleur: PortailTheme;
+  is_default: number;
+  created_at: string;
 }
 
 export interface DbSemestre {
   id: number;
   nom_semestre: string;
   user_id: number;
+  portail_id: number;
 }
 
 export interface DbUe {
   id: number;
   nom_ue: string;
   user_id: number;
+  portail_id: number;
   semestre_id: number;
 }
 
@@ -62,6 +91,7 @@ export interface DbNote {
 export interface DbVideo {
   id: number;
   user_id: number;
+  portail_id: number;
   matiere_id: number | null;
   titre: string;
   youtube_id: string;
@@ -69,7 +99,9 @@ export interface DbVideo {
 }
 
 export interface DbSoutenance {
+  id?: number;
   user_id: number;
+  portail_id: number;
   titre: string;
   date_soutenance: string | null;
   lieu: string;
@@ -80,6 +112,7 @@ export interface DbSoutenance {
 export interface DbSoutenanceTache {
   id: number;
   user_id: number;
+  portail_id: number;
   texte: string;
   fait: number;
 }
@@ -87,6 +120,7 @@ export interface DbSoutenanceTache {
 export interface DbSoutenancePlan {
   id: number;
   user_id: number;
+  portail_id: number;
   titre: string;
   minutes: number;
 }
@@ -94,6 +128,7 @@ export interface DbSoutenancePlan {
 export interface DbSoutenanceQuestion {
   id: number;
   user_id: number;
+  portail_id: number;
   question: string;
   reponse: string | null;
 }
@@ -149,23 +184,48 @@ async function initPgSchema(pool: Pool): Promise<void> {
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
       username VARCHAR(30) NOT NULL UNIQUE,
+      email VARCHAR(190) NULL UNIQUE,
+      email_verified SMALLINT NOT NULL DEFAULT 0,
+      email_verified_at TIMESTAMPTZ NULL,
       password VARCHAR(255) NOT NULL,
       recovery_hash VARCHAR(255) NULL,
       role VARCHAR(20) NOT NULL DEFAULT 'user',
       is_active SMALLINT NOT NULL DEFAULT 1,
+      seed_starter_pending SMALLINT NOT NULL DEFAULT 0,
       min_session_ts BIGINT NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       last_login_at TIMESTAMPTZ NULL
     );
+    CREATE TABLE IF NOT EXISTS email_verifications (
+      id SERIAL PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      email VARCHAR(190) NOT NULL,
+      code_hash VARCHAR(255) NOT NULL,
+      attempts INT NOT NULL DEFAULT 0,
+      expires_at BIGINT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS portails (
+      id SERIAL PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      nom VARCHAR(120) NOT NULL,
+      sous_titre VARCHAR(180) NOT NULL DEFAULT '',
+      code_badge VARCHAR(10) NOT NULL DEFAULT 'PT',
+      theme_couleur VARCHAR(20) NOT NULL DEFAULT 'emerald',
+      is_default SMALLINT NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE TABLE IF NOT EXISTS semestres (
       id SERIAL PRIMARY KEY,
       nom_semestre VARCHAR(120) NOT NULL,
-      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE
     );
     CREATE TABLE IF NOT EXISTS ues (
       id SERIAL PRIMARY KEY,
       nom_ue VARCHAR(120) NOT NULL,
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE,
       semestre_id INT NOT NULL REFERENCES semestres(id) ON DELETE CASCADE
     );
     CREATE TABLE IF NOT EXISTS matieres (
@@ -194,13 +254,16 @@ async function initPgSchema(pool: Pool): Promise<void> {
     CREATE TABLE IF NOT EXISTS videos (
       id SERIAL PRIMARY KEY,
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE,
       matiere_id INT NULL REFERENCES matieres(id) ON DELETE CASCADE,
       titre VARCHAR(150) NOT NULL,
       youtube_id VARCHAR(11) NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS soutenance (
-      user_id INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      id SERIAL PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INT NULL UNIQUE REFERENCES portails(id) ON DELETE CASCADE,
       titre VARCHAR(200) NOT NULL DEFAULT '',
       date_soutenance TIMESTAMP NULL,
       lieu VARCHAR(150) NOT NULL DEFAULT '',
@@ -210,22 +273,85 @@ async function initPgSchema(pool: Pool): Promise<void> {
     CREATE TABLE IF NOT EXISTS soutenance_taches (
       id SERIAL PRIMARY KEY,
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE,
       texte VARCHAR(200) NOT NULL,
       fait SMALLINT NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS soutenance_plan (
       id SERIAL PRIMARY KEY,
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE,
       titre VARCHAR(150) NOT NULL,
       minutes INT NOT NULL DEFAULT 1
     );
     CREATE TABLE IF NOT EXISTS soutenance_questions (
       id SERIAL PRIMARY KEY,
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE,
       question VARCHAR(300) NOT NULL,
       reponse TEXT NULL
     );
   `);
+
+  // Safe idempotent migrations for pre-existing Postgres databases
+  await pool.query(`
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(190) NULL;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified SMALLINT NOT NULL DEFAULT 0;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ NULL;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS seed_starter_pending SMALLINT NOT NULL DEFAULT 0;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users (LOWER(email)) WHERE email IS NOT NULL;
+    ALTER TABLE semestres ADD COLUMN IF NOT EXISTS portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE;
+    ALTER TABLE ues ADD COLUMN IF NOT EXISTS portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE;
+    ALTER TABLE videos ADD COLUMN IF NOT EXISTS portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE;
+    ALTER TABLE soutenance_taches ADD COLUMN IF NOT EXISTS portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE;
+    ALTER TABLE soutenance_plan ADD COLUMN IF NOT EXISTS portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE;
+    ALTER TABLE soutenance_questions ADD COLUMN IF NOT EXISTS portail_id INT NULL REFERENCES portails(id) ON DELETE CASCADE;
+  `);
+
+  // Migrate legacy soutenance PK (user_id -> id + portail_id) if needed
+  const soutCols = await pool.query(
+    `SELECT column_name FROM information_schema.columns WHERE table_name = 'soutenance'`
+  );
+  const colNames = new Set(soutCols.rows.map((r) => String(r.column_name)));
+  if (!colNames.has('portail_id')) {
+    await pool.query(`
+      ALTER TABLE soutenance DROP CONSTRAINT IF EXISTS soutenance_pkey;
+      ALTER TABLE soutenance ADD COLUMN IF NOT EXISTS id SERIAL PRIMARY KEY;
+      ALTER TABLE soutenance ADD COLUMN IF NOT EXISTS portail_id INT NULL UNIQUE REFERENCES portails(id) ON DELETE CASCADE;
+    `);
+  }
+
+  // Legacy users created without email stay active/verified
+  await pool.query(`UPDATE users SET email_verified = 1 WHERE email IS NULL AND email_verified = 0`);
+
+  // Create default GLAR Portail for every user missing one & backfill portail_id
+  const usersRes = await pool.query('SELECT id FROM users');
+  for (const row of usersRes.rows) {
+    const uid = Number(row.id);
+    const pRes = await pool.query('SELECT id FROM portails WHERE user_id = $1 ORDER BY is_default DESC, id ASC LIMIT 1', [uid]);
+    let portailId = pRes.rows[0]?.id ? Number(pRes.rows[0].id) : 0;
+    if (!portailId) {
+      const ins = await pool.query(
+        `INSERT INTO portails (user_id, nom, sous_titre, code_badge, theme_couleur, is_default)
+         VALUES ($1, $2, $3, $4, $5, 1) RETURNING id`,
+        [uid, 'GLAR Portail', 'Génie Logiciel et Administration Réseaux', 'L3', 'emerald']
+      );
+      portailId = Number(ins.rows[0].id);
+    }
+    await pool.query('UPDATE semestres SET portail_id = $1 WHERE user_id = $2 AND portail_id IS NULL', [portailId, uid]);
+    await pool.query('UPDATE ues SET portail_id = $1 WHERE user_id = $2 AND portail_id IS NULL', [portailId, uid]);
+    await pool.query('UPDATE videos SET portail_id = $1 WHERE user_id = $2 AND portail_id IS NULL', [portailId, uid]);
+    await pool.query('UPDATE soutenance SET portail_id = $1 WHERE user_id = $2 AND portail_id IS NULL', [portailId, uid]);
+    await pool.query('UPDATE soutenance_taches SET portail_id = $1 WHERE user_id = $2 AND portail_id IS NULL', [portailId, uid]);
+    await pool.query('UPDATE soutenance_plan SET portail_id = $1 WHERE user_id = $2 AND portail_id IS NULL', [portailId, uid]);
+    await pool.query('UPDATE soutenance_questions SET portail_id = $1 WHERE user_id = $2 AND portail_id IS NULL', [portailId, uid]);
+  }
+}
+
+function sqliteHasColumn(db: SqlJsDatabase, table: string, column: string): boolean {
+  const res = db.exec(`PRAGMA table_info(${table})`);
+  const rows = res[0]?.values || [];
+  return rows.some((r) => String(r[1]) === column);
 }
 
 function initSqliteSchema(db: SqlJsDatabase): void {
@@ -238,23 +364,48 @@ function initSqliteSchema(db: SqlJsDatabase): void {
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       username TEXT NOT NULL UNIQUE,
+      email TEXT NULL,
+      email_verified INTEGER NOT NULL DEFAULT 0,
+      email_verified_at TEXT NULL,
       password TEXT NOT NULL,
       recovery_hash TEXT NULL,
       role TEXT NOT NULL DEFAULT 'user',
       is_active INTEGER NOT NULL DEFAULT 1,
+      seed_starter_pending INTEGER NOT NULL DEFAULT 0,
       min_session_ts INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       last_login_at TEXT NULL
     );
+    CREATE TABLE IF NOT EXISTS email_verifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      expires_at INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS portails (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      nom TEXT NOT NULL,
+      sous_titre TEXT NOT NULL DEFAULT '',
+      code_badge TEXT NOT NULL DEFAULT 'PT',
+      theme_couleur TEXT NOT NULL DEFAULT 'emerald',
+      is_default INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
     CREATE TABLE IF NOT EXISTS semestres (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       nom_semestre TEXT NOT NULL,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INTEGER NULL REFERENCES portails(id) ON DELETE CASCADE
     );
     CREATE TABLE IF NOT EXISTS ues (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       nom_ue TEXT NOT NULL,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INTEGER NULL REFERENCES portails(id) ON DELETE CASCADE,
       semestre_id INTEGER NOT NULL REFERENCES semestres(id) ON DELETE CASCADE
     );
     CREATE TABLE IF NOT EXISTS matieres (
@@ -283,13 +434,16 @@ function initSqliteSchema(db: SqlJsDatabase): void {
     CREATE TABLE IF NOT EXISTS videos (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INTEGER NULL REFERENCES portails(id) ON DELETE CASCADE,
       matiere_id INTEGER NULL REFERENCES matieres(id) ON DELETE CASCADE,
       titre TEXT NOT NULL,
       youtube_id TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE TABLE IF NOT EXISTS soutenance (
-      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INTEGER NULL UNIQUE REFERENCES portails(id) ON DELETE CASCADE,
       titre TEXT NOT NULL DEFAULT '',
       date_soutenance TEXT NULL,
       lieu TEXT NOT NULL DEFAULT '',
@@ -299,22 +453,109 @@ function initSqliteSchema(db: SqlJsDatabase): void {
     CREATE TABLE IF NOT EXISTS soutenance_taches (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INTEGER NULL REFERENCES portails(id) ON DELETE CASCADE,
       texte TEXT NOT NULL,
       fait INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS soutenance_plan (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INTEGER NULL REFERENCES portails(id) ON DELETE CASCADE,
       titre TEXT NOT NULL,
       minutes INTEGER NOT NULL DEFAULT 1
     );
     CREATE TABLE IF NOT EXISTS soutenance_questions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      portail_id INTEGER NULL REFERENCES portails(id) ON DELETE CASCADE,
       question TEXT NOT NULL,
       reponse TEXT NULL
     );
   `);
+
+  // Migrate pre-existing SQLite DB columns cleanly
+  if (!sqliteHasColumn(db, 'users', 'email')) {
+    db.run('ALTER TABLE users ADD COLUMN email TEXT NULL');
+  }
+  if (!sqliteHasColumn(db, 'users', 'email_verified')) {
+    db.run('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!sqliteHasColumn(db, 'users', 'email_verified_at')) {
+    db.run('ALTER TABLE users ADD COLUMN email_verified_at TEXT NULL');
+  }
+  if (!sqliteHasColumn(db, 'users', 'seed_starter_pending')) {
+    db.run('ALTER TABLE users ADD COLUMN seed_starter_pending INTEGER NOT NULL DEFAULT 0');
+  }
+  db.run('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users (email) WHERE email IS NOT NULL');
+  db.run('UPDATE users SET email_verified = 1 WHERE email IS NULL AND email_verified = 0');
+
+  for (const tbl of ['semestres', 'ues', 'videos', 'soutenance_taches', 'soutenance_plan', 'soutenance_questions']) {
+    if (!sqliteHasColumn(db, tbl, 'portail_id')) {
+      db.run(`ALTER TABLE ${tbl} ADD COLUMN portail_id INTEGER NULL REFERENCES portails(id) ON DELETE CASCADE`);
+    }
+  }
+
+  // Ensure every existing user has a default GLAR Portail
+  const usersRes = db.exec('SELECT id FROM users');
+  const userIds = (usersRes[0]?.values || []).map((v) => Number(v[0]));
+  const userPortailMap = new Map<number, number>();
+
+  for (const uid of userIds) {
+    const stmt = db.prepare('SELECT id FROM portails WHERE user_id = ? ORDER BY is_default DESC, id ASC LIMIT 1');
+    stmt.bind([uid]);
+    let pid = 0;
+    if (stmt.step()) {
+      pid = Number(stmt.get()[0]);
+    }
+    stmt.free();
+
+    if (!pid) {
+      db.run(
+        'INSERT INTO portails (user_id, nom, sous_titre, code_badge, theme_couleur, is_default) VALUES (?, ?, ?, ?, ?, 1)',
+        [uid, 'GLAR Portail', 'Génie Logiciel et Administration Réseaux', 'L3', 'emerald']
+      );
+      const idRes = db.exec('SELECT last_insert_rowid()');
+      pid = Number(idRes[0].values[0][0]);
+    }
+    userPortailMap.set(uid, pid);
+
+    for (const tbl of ['semestres', 'ues', 'videos', 'soutenance_taches', 'soutenance_plan', 'soutenance_questions']) {
+      db.run(`UPDATE ${tbl} SET portail_id = ? WHERE user_id = ? AND portail_id IS NULL`, [pid, uid]);
+    }
+  }
+
+  // Migrate legacy soutenance table (which previously had user_id PRIMARY KEY and no portail_id)
+  if (!sqliteHasColumn(db, 'soutenance', 'portail_id')) {
+    db.run('PRAGMA foreign_keys = OFF');
+    db.run('ALTER TABLE soutenance RENAME TO soutenance_legacy');
+    db.run(`
+      CREATE TABLE soutenance (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        portail_id INTEGER NULL UNIQUE REFERENCES portails(id) ON DELETE CASCADE,
+        titre TEXT NOT NULL DEFAULT '',
+        date_soutenance TEXT NULL,
+        lieu TEXT NOT NULL DEFAULT '',
+        jury TEXT NOT NULL DEFAULT '',
+        duree_min INTEGER NULL
+      )
+    `);
+    const legacy = db.exec('SELECT user_id, titre, date_soutenance, lieu, jury, duree_min FROM soutenance_legacy');
+    for (const row of legacy[0]?.values || []) {
+      const uid = Number(row[0]);
+      const pid = userPortailMap.get(uid) || null;
+      db.run(
+        'INSERT INTO soutenance (user_id, portail_id, titre, date_soutenance, lieu, jury, duree_min) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [uid, pid, row[1], row[2], row[3], row[4], row[5]]
+      );
+    }
+    db.run('DROP TABLE soutenance_legacy');
+    db.run('PRAGMA foreign_keys = ON');
+  } else {
+    for (const [uid, pid] of userPortailMap.entries()) {
+      db.run('UPDATE soutenance SET portail_id = ? WHERE user_id = ? AND portail_id IS NULL', [pid, uid]);
+    }
+  }
 }
 
 export async function ensureDb(): Promise<{ driver: DbDriver }> {
@@ -385,7 +626,7 @@ export async function execute(
     let pgSql = convertPlaceholdersToPg(sql);
     const trimmed = pgSql.trim().toUpperCase();
     const isInsert = trimmed.startsWith('INSERT ') && !trimmed.includes(' RETURNING ');
-    if (isInsert && !trimmed.includes('INTO SOUTENANCE ') && !trimmed.includes('INTO APP_CONFIG ')) {
+    if (isInsert && !trimmed.includes('INTO APP_CONFIG ')) {
       pgSql += ' RETURNING id';
     }
     const res = await pgPool.query(pgSql, params);
@@ -417,8 +658,56 @@ export async function getSessionSecret(): Promise<string> {
 }
 
 // ============================================================================
-// Password & Recovery Code Security (matches GLAR Portal security.php rules)
+// Validation E-mail, Mot de passe & Code de récupération
 // ============================================================================
+
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function validateEmailFormat(email: string): string {
+  if (!email) return "L'adresse e-mail est requise.";
+  if (email.length > 190) return "L'adresse e-mail est trop longue.";
+  if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(email)) {
+    return "Le format de l'adresse e-mail n'est pas valide.";
+  }
+  const domain = email.split('@')[1] || '';
+  if (!domain.includes('.') || domain.endsWith('.con') || domain.endsWith('.cm') === false && domain.split('.').pop()!.length < 2) {
+    if (domain.endsWith('.con')) {
+      return "Vérifiez l'extension de votre adresse e-mail (.com au lieu de .con ?).";
+    }
+    if (domain.split('.').pop()!.length < 2) {
+      return "Le nom de domaine de l'adresse e-mail n'est pas valide.";
+    }
+  }
+  return '';
+}
+
+export async function checkEmailDomainMx(email: string): Promise<{ valid: boolean; reason?: string }> {
+  const domain = email.split('@')[1]?.toLowerCase() || '';
+  if (!domain) return { valid: false, reason: 'Domaine e-mail manquant.' };
+  const blockedDomains = new Set(['test.com', 'example.com', 'example.org', 'example.net', 'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com']);
+  if (blockedDomains.has(domain)) {
+    return { valid: false, reason: 'Veuillez utiliser une adresse e-mail personnelle ou universitaire valide.' };
+  }
+  try {
+    const mx = await Promise.race([
+      dns.promises.resolveMx(domain),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('DNS_TIMEOUT')), 2500)),
+    ]);
+    if (!Array.isArray(mx) || mx.length === 0) {
+      return { valid: false, reason: `Le domaine « ${domain} » ne semble pas recevoir d'e-mails.` };
+    }
+    return { valid: true };
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code || (err as Error)?.message || '';
+    if (code === 'ENOTFOUND' || code === 'ENODATA' || code === 'NXDOMAIN') {
+      return { valid: false, reason: `Le domaine « ${domain} » est introuvable ou ne dispose pas de serveur mail.` };
+    }
+    // Transient DNS timeout in sandbox/offline environments: allow format-verified email to proceed to OTP check
+    return { valid: true };
+  }
+}
 
 export function validatePasswordRule(mdp: string): string {
   if (mdp.length < 8) return 'Le mot de passe doit contenir au moins 8 caractères.';
@@ -435,7 +724,6 @@ export function hashPassword(plain: string): string {
 
 export function verifyPassword(plain: string, storedHash: string): boolean {
   if (!storedHash) return false;
-  // Normalize PHP's $2y$ prefix so existing PHP hashes verify seamlessly in Node bcryptjs
   const normalized = storedHash.startsWith('$2y$') ? '$2a$' + storedHash.slice(4) : storedHash;
   try {
     return bcrypt.compareSync(plain, normalized);
@@ -470,6 +758,10 @@ export async function createRecoveryCodeForUser(userId: number): Promise<string>
   const hash = hashPassword(normalizeRecoveryCode(code));
   await execute('UPDATE users SET recovery_hash = ? WHERE id = ?', [hash, userId]);
   return code;
+}
+
+export function generateSixDigitOtp(): string {
+  return String(crypto.randomInt(100000, 1000000));
 }
 
 // ============================================================================
@@ -509,6 +801,31 @@ export function verifySessionToken(token: string, secret: string): SessionPayloa
 }
 
 // ============================================================================
+// Portails Management (GLAR Portail + Custom Portails per User)
+// ============================================================================
+
+export async function ensureDefaultPortailForUser(userId: number): Promise<DbPortail> {
+  const existing = await queryOne<DbPortail>(
+    'SELECT * FROM portails WHERE user_id = ? ORDER BY is_default DESC, id ASC LIMIT 1',
+    [userId]
+  );
+  if (existing) return existing;
+
+  const ins = await execute(
+    'INSERT INTO portails (user_id, nom, sous_titre, code_badge, theme_couleur, is_default) VALUES (?, ?, ?, ?, ?, 1)',
+    [userId, 'GLAR Portail', 'Génie Logiciel et Administration Réseaux', 'L3', 'emerald']
+  );
+  const created = await queryOne<DbPortail>('SELECT * FROM portails WHERE id = ?', [ins.lastInsertId]);
+  if (!created) throw new Error('Impossible de créer le portail par défaut.');
+  return created;
+}
+
+export async function listPortailsForUser(userId: number): Promise<DbPortail[]> {
+  await ensureDefaultPortailForUser(userId);
+  return queryAll<DbPortail>('SELECT * FROM portails WHERE user_id = ? ORDER BY is_default DESC, id ASC', [userId]);
+}
+
+// ============================================================================
 // Admin Bootstrap & Pre-seeded L3 GLAR Starter Curriculum + Attached Course PDFs
 // ============================================================================
 
@@ -519,12 +836,13 @@ async function ensureEnvAdminIfConfigured(): Promise<void> {
   const existing = await queryOne<DbUser>('SELECT * FROM users WHERE username = ?', [envAdminUser]);
   if (!existing) {
     const res = await execute(
-      'INSERT INTO users (username, password, role, is_active) VALUES (?, ?, ?, ?)',
-      [envAdminUser, hashPassword(envAdminPass), 'admin', 1]
+      'INSERT INTO users (username, email_verified, password, role, is_active) VALUES (?, ?, ?, ?, ?)',
+      [envAdminUser, 1, hashPassword(envAdminPass), 'admin', 1]
     );
     if (res.lastInsertId) {
       await createRecoveryCodeForUser(res.lastInsertId);
-      await seedGlarStarterForUser(res.lastInsertId);
+      const defaultPortail = await ensureDefaultPortailForUser(res.lastInsertId);
+      await seedGlarStarterForUser(res.lastInsertId, defaultPortail.id);
     }
   } else {
     const updates: string[] = [];
@@ -532,6 +850,10 @@ async function ensureEnvAdminIfConfigured(): Promise<void> {
     if (existing.role !== 'admin') {
       updates.push('role = ?');
       vals.push('admin');
+    }
+    if (Number(existing.email_verified) !== 1) {
+      updates.push('email_verified = ?');
+      vals.push(1);
     }
     if (!verifyPassword(envAdminPass, existing.password)) {
       updates.push('password = ?');
@@ -541,6 +863,7 @@ async function ensureEnvAdminIfConfigured(): Promise<void> {
       vals.push(existing.id);
       await execute(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, vals);
     }
+    await ensureDefaultPortailForUser(existing.id);
   }
 }
 
@@ -658,10 +981,15 @@ const ATTACHED_ASSET_CATALOG: Array<{
   },
 ];
 
-export async function seedGlarStarterForUser(userId: number): Promise<void> {
+export async function seedGlarStarterForUser(userId: number, portailId?: number): Promise<void> {
+  const targetPortail = portailId
+    ? await queryOne<DbPortail>('SELECT * FROM portails WHERE id = ? AND user_id = ?', [portailId, userId])
+    : await ensureDefaultPortailForUser(userId);
+  if (!targetPortail) return;
+
   const existingSem = await queryOne<{ cnt: number }>(
-    'SELECT COUNT(*) AS cnt FROM semestres WHERE user_id = ?',
-    [userId]
+    'SELECT COUNT(*) AS cnt FROM semestres WHERE user_id = ? AND portail_id = ?',
+    [userId, targetPortail.id]
   );
   if (Number(existingSem?.cnt || 0) > 0) return;
 
@@ -672,9 +1000,10 @@ export async function seedGlarStarterForUser(userId: number): Promise<void> {
   for (const item of ATTACHED_ASSET_CATALOG) {
     let semId = semMap.get(item.semestre);
     if (!semId) {
-      const ins = await execute('INSERT INTO semestres (nom_semestre, user_id) VALUES (?, ?)', [
+      const ins = await execute('INSERT INTO semestres (nom_semestre, user_id, portail_id) VALUES (?, ?, ?)', [
         item.semestre,
         userId,
+        targetPortail.id,
       ]);
       semId = ins.lastInsertId;
       semMap.set(item.semestre, semId);
@@ -683,9 +1012,10 @@ export async function seedGlarStarterForUser(userId: number): Promise<void> {
     const ueKey = `${semId}:${item.ue}`;
     let ueId = ueMap.get(ueKey);
     if (!ueId) {
-      const ins = await execute('INSERT INTO ues (nom_ue, user_id, semestre_id) VALUES (?, ?, ?)', [
+      const ins = await execute('INSERT INTO ues (nom_ue, user_id, portail_id, semestre_id) VALUES (?, ?, ?, ?)', [
         item.ue,
         userId,
+        targetPortail.id,
         semId,
       ]);
       ueId = ins.lastInsertId;

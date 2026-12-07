@@ -9,12 +9,14 @@ import {
   Eye,
   EyeOff,
   Lock,
+  MailCheck,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { api } from '../../models/apiClient';
-import type { DedicationContent, User } from '../../models/types';
+import { ApiError, api } from '../../models/apiClient';
+import type { DedicationContent, Portail, User } from '../../models/types';
 import { OfflineIndicator } from '../components/OfflineIndicator';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 
@@ -49,14 +51,19 @@ const SCHOOLS = [
   { name: 'LSED', full: "Lycée Scientifique d'Excellence", src: '/assets/aistudio/LSED1_50fc8d20.png' },
 ];
 
-type AuthTab = 'login' | 'register' | 'forgot';
+type AuthTab = 'login' | 'register' | 'verify' | 'forgot';
 
 export function AuthView({
   installed,
   onSessionReady,
 }: {
   installed: boolean;
-  onSessionReady: (user: User, token: string, nextView?: 'programme' | 'admin') => void;
+  onSessionReady: (
+    user: User,
+    token: string,
+    nextView?: 'programme' | 'admin',
+    initialPortails?: Portail[]
+  ) => void;
 }) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [tab, setTab] = useState<AuthTab>('login');
@@ -72,6 +79,7 @@ export function AuthView({
 
   // Forms state
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [recoveryInput, setRecoveryInput] = useState('');
@@ -81,6 +89,17 @@ export function AuthView({
   const [success, setSuccess] = useState('');
   const [recoveryCodeDisplay, setRecoveryCodeDisplay] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
+
+  // Email verification state
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [emailDelivery, setEmailDelivery] = useState<'smtp' | 'preview'>('smtp');
+  const [previewCode, setPreviewCode] = useState('');
+  const [verifiedSession, setVerifiedSession] = useState<{
+    user: User;
+    token: string;
+    portails: Portail[];
+  } | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -112,6 +131,9 @@ export function AuthView({
     setPassword('');
     setPasswordConfirm('');
     setShowPwd(false);
+    if (next !== 'verify') {
+      setVerifiedSession(null);
+    }
   };
 
   const handleInstallAdmin = async (e: FormEvent) => {
@@ -121,12 +143,13 @@ export function AuthView({
     try {
       const res = await api.installAdmin({
         username: username.trim(),
+        email: email.trim() || undefined,
         password,
         passwordConfirm,
         seedStarter,
       });
       setRecoveryCodeDisplay(res.recoveryCode);
-      onSessionReady(res.user, res.token, 'admin');
+      onSessionReady(res.user, res.token, 'admin', res.portails);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -141,9 +164,19 @@ export function AuthView({
     setBusy(true);
     try {
       const res = await api.login({ username: username.trim(), password });
-      onSessionReady(res.user, res.token, 'programme');
+      onSessionReady(res.user, res.token, 'programme', res.portails);
     } catch (err) {
-      setError((err as Error).message);
+      if (err instanceof ApiError && err.data?.requiresVerification && typeof err.data.email === 'string') {
+        setPendingEmail(err.data.email);
+        setVerificationCode('');
+        setPreviewCode('');
+        setEmailDelivery('smtp');
+        setVerifiedSession(null);
+        setTab('verify');
+        setError(err.message);
+      } else {
+        setError((err as Error).message);
+      }
     } finally {
       setBusy(false);
     }
@@ -154,19 +187,66 @@ export function AuthView({
     setError('');
     setSuccess('');
     setRecoveryCodeDisplay('');
+    setVerifiedSession(null);
     setBusy(true);
     try {
       const res = await api.register({
         username: username.trim(),
+        email: email.trim(),
         password,
         passwordConfirm,
         seedStarter,
       });
-      setRecoveryCodeDisplay(res.recoveryCode);
+      setPendingEmail(res.email);
+      setEmailDelivery(res.emailDelivery);
+      setPreviewCode(res.previewCode || '');
+      setVerificationCode('');
       setSuccess(res.message);
-      setTab('login');
+      setTab('verify');
       setPassword('');
       setPasswordConfirm('');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVerifyEmail = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setBusy(true);
+    try {
+      const res = await api.verifyEmail({
+        email: pendingEmail,
+        code: verificationCode.trim(),
+      });
+      setRecoveryCodeDisplay(res.recoveryCode);
+      setVerifiedSession({
+        user: res.user,
+        token: res.token,
+        portails: res.portails,
+      });
+      setPreviewCode('');
+      setSuccess(res.message);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!pendingEmail) return;
+    setError('');
+    setSuccess('');
+    setBusy(true);
+    try {
+      const res = await api.resendVerificationCode(pendingEmail);
+      setEmailDelivery(res.emailDelivery);
+      setPreviewCode(res.previewCode || '');
+      setSuccess(res.message);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -264,7 +344,7 @@ export function AuthView({
               </span>
               <div>
                 <span className="block font-display font-bold text-lg sm:text-xl leading-tight tracking-tight">
-                  GLAR Portal
+                  GLAR Portail
                 </span>
                 <span className="block text-xs sm:text-sm text-[#9fc4bb]">
                   Génie Logiciel et Administration Réseaux
@@ -290,10 +370,10 @@ export function AuthView({
             className="mt-8 sm:mt-10 text-center max-w-3xl mx-auto space-y-3"
           >
             <h1 className="font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-white">
-              Vos révisions de <span className="text-[var(--gold)]">Licence 3</span>, matière par matière.
+              Vos révisions <span className="text-[var(--gold)]">de la L1 au M2</span>, et vos portails sur mesure.
             </h1>
             <p className="text-sm sm:text-base text-[#c3dcd5] max-w-[58ch] mx-auto leading-relaxed">
-              Organisez vos semestres, vos UE et vos matières. Centralisez vos supports de cours, vidéos, notes et la préparation de votre soutenance.
+              Retrouvez GLAR Portail ou créez votre propre Portail académique. Organisez vos semestres, UE, supports de cours, vidéos et votre soutenance.
             </p>
           </motion.div>
 
@@ -408,7 +488,7 @@ export function AuthView({
           transition={{ duration: 0.45, delay: 0.14 }}
           className="mx-auto max-w-[960px] grid grid-cols-1 lg:grid-cols-[1.25fr_0.85fr] gap-6 items-start"
         >
-          {/* Carte principale : Connexion / Inscription / Installation Admin */}
+          {/* Carte principale : Connexion / Inscription / Vérification / Installation Admin */}
           <div className="glar-card-elevated p-6 sm:p-8">
             {!installed ? (
               <div className="space-y-5">
@@ -421,7 +501,7 @@ export function AuthView({
                     Installer le compte Administrateur
                   </h2>
                   <p className="mt-1.5 text-sm text-[var(--ink-soft)]">
-                    Créez le compte administrateur principal pour superviser tous les comptes étudiants et précharger le programme L3 GLAR.
+                    Créez le compte administrateur principal pour superviser tous les comptes et précharger le programme GLAR Portail.
                   </p>
                 </div>
 
@@ -452,6 +532,23 @@ export function AuthView({
                       placeholder="ex : admin"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="admin-email" className="block text-sm font-semibold">
+                      Adresse e-mail administrateur (optionnel)
+                    </label>
+                    <input
+                      id="admin-email"
+                      type="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      autoComplete="email"
+                      className="glar-input"
+                      placeholder="ex : admin@etablissement.sn"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                     />
                   </div>
 
@@ -513,7 +610,7 @@ export function AuthView({
                   </label>
 
                   <button type="submit" disabled={busy} className="glar-btn glar-btn-primary w-full h-12 text-base">
-                    {busy ? 'Installation en cours…' : 'Installer et ouvrir GLAR Portal'}
+                    {busy ? 'Installation en cours…' : 'Installer et ouvrir GLAR Portail'}
                   </button>
                 </form>
               </div>
@@ -525,12 +622,12 @@ export function AuthView({
                       Espace de révision
                     </h2>
                     <p className="mt-1 text-sm text-[var(--ink-soft)]">
-                      Connectez-vous pour retrouver vos matières, vos cours et vos notes.
+                      Accédez à GLAR Portail et à vos portails personnalisés.
                     </p>
                   </div>
                 </div>
 
-                {tab !== 'forgot' && (
+                {(tab === 'login' || tab === 'register') && (
                   <div
                     className="grid grid-cols-2 gap-1 my-5 p-1 rounded-xl bg-[var(--line-soft)]"
                     role="tablist"
@@ -568,7 +665,7 @@ export function AuthView({
                 {error && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-xl border border-[#f0c2ba] bg-[var(--rouge-tint)] px-3.5 py-3 text-sm text-[var(--rouge-ink)] mb-4"
+                    className="flex items-start gap-2.5 rounded-xl border border-[#f0c2ba] bg-[var(--rouge-tint)] px-3.5 py-3 text-sm text-[var(--rouge-ink)] my-4"
                   >
                     <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
                     <span>{error}</span>
@@ -578,7 +675,7 @@ export function AuthView({
                 {success && (
                   <div
                     role="status"
-                    className="flex items-start gap-2.5 rounded-xl border border-[#b4dec8] bg-[var(--vert-tint)] px-3.5 py-3 text-sm text-[var(--vert-ink)] mb-4"
+                    className="flex items-start gap-2.5 rounded-xl border border-[#b4dec8] bg-[var(--vert-tint)] px-3.5 py-3 text-sm text-[var(--vert-ink)] my-4"
                   >
                     <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
                     <span>{success}</span>
@@ -588,7 +685,7 @@ export function AuthView({
                 {recoveryCodeDisplay && (
                   <div
                     role="status"
-                    className="mb-4 rounded-xl border border-dashed border-[var(--ambre)] bg-[var(--ambre-tint)] p-4"
+                    className="my-4 rounded-xl border border-dashed border-[var(--ambre)] bg-[var(--ambre-tint)] p-4 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-bold text-[var(--ink)]">Votre code de récupération</p>
@@ -601,12 +698,28 @@ export function AuthView({
                         {copiedCode ? 'Copié' : 'Copier'}
                       </button>
                     </div>
-                    <p className="my-1.5 font-mono-num font-bold text-xl tracking-wider text-[var(--ink)] select-all break-all">
+                    <p className="font-mono-num font-bold text-xl tracking-wider text-[var(--ink)] select-all break-all">
                       {recoveryCodeDisplay}
                     </p>
                     <p className="text-xs text-[var(--ambre-ink)]">
                       Notez-le dans un endroit sûr. Il vous permettra de réinitialiser votre mot de passe en cas d&apos;oubli et ne sera plus affiché.
                     </p>
+                    {verifiedSession && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onSessionReady(
+                            verifiedSession.user,
+                            verifiedSession.token,
+                            'programme',
+                            verifiedSession.portails
+                          )
+                        }
+                        className="glar-btn glar-btn-primary w-full h-11 text-sm"
+                      >
+                        Accéder à GLAR Portail
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -615,7 +728,7 @@ export function AuthView({
                     <form onSubmit={handleLogin} className="space-y-4">
                       <div className="space-y-1.5">
                         <label htmlFor="login-username" className="block text-sm font-semibold">
-                          Nom d&apos;utilisateur
+                          Nom d&apos;utilisateur ou adresse e-mail
                         </label>
                         <input
                           id="login-username"
@@ -625,7 +738,7 @@ export function AuthView({
                           autoCorrect="off"
                           autoComplete="username"
                           className="glar-input"
-                          placeholder="ex : babacar"
+                          placeholder="ex : babacar ou babacar@gmail.com"
                           value={username}
                           onChange={(e) => setUsername(e.target.value)}
                         />
@@ -697,6 +810,27 @@ export function AuthView({
                     </div>
 
                     <div className="space-y-1.5">
+                      <label htmlFor="register-email" className="block text-sm font-semibold">
+                        Adresse e-mail valide
+                      </label>
+                      <input
+                        id="register-email"
+                        type="email"
+                        required
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        autoComplete="email"
+                        className="glar-input"
+                        placeholder="ex : babacar@gmail.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                      <p className="text-xs text-[var(--mute)]">
+                        Un code de vérification à 6 chiffres sera envoyé à cette adresse pour valider votre compte.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
                       <label htmlFor="register-password" className="block text-sm font-semibold">
                         Mot de passe
                       </label>
@@ -753,14 +887,91 @@ export function AuthView({
                         className="mt-0.5 h-4 w-4 accent-[var(--brand)]"
                       />
                       <span>
-                        Préparer mon espace avec le programme L3 GLAR et ses supports de cours.
+                        Préparer mon espace GLAR Portail avec le programme L3 GLAR (vous pourrez aussi créer votre propre Portail).
                       </span>
                     </label>
 
                     <button type="submit" disabled={busy} className="glar-btn glar-btn-primary w-full h-12 text-base">
-                      {busy ? 'Création…' : 'Créer mon compte'}
+                      {busy ? 'Envoi du code…' : 'Recevoir mon code de vérification'}
                     </button>
                   </form>
+                )}
+
+                {tab === 'verify' && !verifiedSession && (
+                  <div className="mt-4 space-y-4">
+                    <div className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--paper)]/80 p-4">
+                      <span className="grid place-items-center h-10 w-10 rounded-xl bg-[var(--brand-tint)] text-[var(--brand)] shrink-0">
+                        <MailCheck className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="font-display text-lg font-bold text-[var(--ink)]">
+                          Vérification de votre adresse e-mail
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[var(--ink-soft)] mt-0.5 break-all">
+                          Saisissez le code à 6 chiffres envoyé à <strong className="text-[var(--ink)]">{pendingEmail}</strong>.
+                        </p>
+                      </div>
+                    </div>
+
+                    {emailDelivery === 'preview' && previewCode && (
+                      <div className="rounded-xl border border-dashed border-[var(--brand)] bg-[var(--brand-tint)]/70 p-3.5 text-xs sm:text-sm">
+                        <span className="block font-semibold text-[var(--brand-deep)]">
+                          Code de vérification (serveur SMTP non configuré en local) :
+                        </span>
+                        <span className="mt-1 inline-block font-mono-num text-xl font-bold tracking-[0.25em] text-[var(--ink)] select-all">
+                          {previewCode}
+                        </span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleVerifyEmail} className="space-y-4">
+                      <div className="space-y-1.5">
+                        <label htmlFor="verify-otp-code" className="block text-sm font-semibold">
+                          Code de vérification (6 chiffres)
+                        </label>
+                        <input
+                          id="verify-otp-code"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]{6}"
+                          maxLength={6}
+                          required
+                          autoComplete="one-time-code"
+                          className="glar-input font-mono-num text-center text-2xl tracking-[0.4em]"
+                          placeholder="000000"
+                          value={verificationCode}
+                          onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        />
+                        <p className="text-xs text-[var(--mute)]">
+                          Code valable 15 minutes (5 tentatives maximum).
+                        </p>
+                      </div>
+
+                      <button type="submit" disabled={busy || verificationCode.length < 6} className="glar-btn glar-btn-primary w-full h-12 text-base">
+                        {busy ? 'Vérification…' : 'Vérifier et activer mon compte'}
+                      </button>
+                    </form>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={handleResendCode}
+                        className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand)] hover:text-[var(--brand-deep)] cursor-pointer"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Renvoyer un code
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => switchAuthTab('login')}
+                        className="font-semibold text-[var(--ink-soft)] underline underline-offset-4 hover:text-[var(--ink)] cursor-pointer"
+                      >
+                        Retour à la connexion
+                      </button>
+                    </div>
+                  </div>
                 )}
 
                 {tab === 'forgot' && (
@@ -770,14 +981,14 @@ export function AuthView({
                         Réinitialiser le mot de passe
                       </h3>
                       <p className="mt-1 text-sm text-[var(--ink-soft)]">
-                        Saisissez votre nom d&apos;utilisateur et le code de récupération reçu à la création de votre compte.
+                        Saisissez votre nom d&apos;utilisateur (ou e-mail) et le code de récupération reçu à l&apos;activation de votre compte.
                       </p>
                     </div>
 
                     <form onSubmit={handleReset} className="space-y-3.5">
                       <div className="space-y-1.5">
                         <label htmlFor="forgot-username" className="block text-sm font-semibold">
-                          Nom d&apos;utilisateur
+                          Nom d&apos;utilisateur ou adresse e-mail
                         </label>
                         <input
                           id="forgot-username"
@@ -975,7 +1186,7 @@ export function AuthView({
               <div className="flex items-center gap-3">
                 <img
                   src="/pwa-192x192.png"
-                  alt="Icône GLAR Portal"
+                  alt="Icône GLAR Portail"
                   className="h-11 w-11 rounded-xl border border-[var(--line)]"
                 />
                 <div>
@@ -983,7 +1194,7 @@ export function AuthView({
                     Application PWA installable
                   </h3>
                   <p className="text-xs text-[var(--ink-soft)]">
-                    Accédez à vos cours depuis votre mobile ou ordinateur, même hors ligne.
+                    Accédez à vos portails et cours depuis votre mobile ou ordinateur, même hors ligne.
                   </p>
                 </div>
               </div>
@@ -993,7 +1204,7 @@ export function AuthView({
         </motion.div>
 
         <p className="mt-10 text-xs text-[var(--mute)] text-center">
-          &copy; {new Date().getFullYear()} Licence 3 GLAR · Espace de révision &amp; Soutenance
+          &copy; {new Date().getFullYear()} GLAR Portail · Espace de révision L1–M2 &amp; Portails personnalisés
         </p>
       </main>
     </div>

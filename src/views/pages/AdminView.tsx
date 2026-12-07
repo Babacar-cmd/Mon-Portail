@@ -1,8 +1,10 @@
 import { FormEvent, useState } from 'react';
 import {
+  CheckCircle2,
   Download,
   Eye,
   KeyRound,
+  MailCheck,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -16,9 +18,10 @@ import { useAdminController } from '../../controllers/useAdminController';
 import type { User } from '../../models/types';
 import { DocumentPreviewModal } from '../components/DocumentPreviewModal';
 import { Modal } from '../components/Modal';
+import { portailThemeGradient } from '../components/PortailModal';
 import { formatBytes, statutToneClass, TricolorBar } from '../components/TricolorBar';
 
-type InspectTab = 'programme' | 'documents' | 'notes' | 'videos' | 'soutenance';
+type InspectTab = 'portails' | 'programme' | 'documents' | 'notes' | 'videos' | 'soutenance';
 
 export function AdminView({
   currentUser,
@@ -61,8 +64,11 @@ export function AdminView({
   }
 
   const totals = overview?.globalTotals;
-  const users = (overview?.users || []).filter((u) =>
-    u.username.toLowerCase().includes(search.trim().toLowerCase())
+  const q = search.trim().toLowerCase();
+  const users = (overview?.users || []).filter(
+    (u) =>
+      u.username.toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q)
   );
 
   const handleResetPwdSubmit = async (e: FormEvent) => {
@@ -91,7 +97,7 @@ export function AdminView({
             Administration &amp; Supervision
           </h1>
           <p className="mt-1 text-[var(--ink-soft)] max-w-[60ch]">
-            Supervisez les comptes créés, inspectez l&apos;espace isolé de chaque étudiant et modérez les contenus.
+            Supervisez les comptes créés, vérifiez les adresses e-mail, inspectez les portails de chaque étudiant et modérez les contenus.
           </p>
         </div>
 
@@ -103,10 +109,11 @@ export function AdminView({
 
       {/* Statistiques globales */}
       {totals && (
-        <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+        <section className="grid grid-cols-3 sm:grid-cols-5 xl:grid-cols-9 gap-3">
           {[
             { label: 'Comptes', val: totals.totalUsers },
             { label: 'Actifs', val: totals.activeUsers },
+            { label: 'Portails', val: totals.portails },
             { label: 'Semestres', val: totals.semestres },
             { label: 'UE', val: totals.ues },
             { label: 'Matières', val: totals.matieres },
@@ -161,7 +168,7 @@ export function AdminView({
             <Search className="h-4 w-4 text-[var(--mute)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
-              placeholder="Rechercher un utilisateur…"
+              placeholder="Rechercher par nom ou e-mail…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="glar-input pl-9 min-h-[38px]"
@@ -173,9 +180,9 @@ export function AdminView({
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-[var(--line)] bg-[var(--paper)]/70 text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">
-                <th className="py-3 px-5">Utilisateur</th>
+                <th className="py-3 px-5">Utilisateur &amp; E-mail</th>
                 <th className="py-3 px-4">Rôle &amp; État</th>
-                <th className="py-3 px-4">Programme</th>
+                <th className="py-3 px-4">Portails &amp; Programme</th>
                 <th className="py-3 px-4">Progression</th>
                 <th className="py-3 px-4">Contenus</th>
                 <th className="py-3 px-4">Dernière connexion</th>
@@ -191,11 +198,25 @@ export function AdminView({
                     key={u.id}
                     className={isSelected ? 'bg-[var(--brand-tint)]/35' : 'hover:bg-[var(--paper)]/50'}
                   >
-                    <td className="py-3.5 px-5 font-semibold text-[var(--ink)]">
-                      {u.username}
-                      {isSelf && (
-                        <span className="ml-2 text-xs font-normal text-[var(--brand)]">(vous)</span>
-                      )}
+                    <td className="py-3.5 px-5">
+                      <div className="font-semibold text-[var(--ink)]">
+                        {u.username}
+                        {isSelf && (
+                          <span className="ml-2 text-xs font-normal text-[var(--brand)]">(vous)</span>
+                        )}
+                      </div>
+                      <div className="text-xs text-[var(--ink-soft)] flex items-center gap-1.5 mt-0.5">
+                        <span className="truncate max-w-[200px]">{u.email || 'Aucun e-mail'}</span>
+                        {u.email && (
+                          <span
+                            className={`font-semibold ${
+                              u.email_verified ? 'text-[var(--vert-ink)]' : 'text-[var(--ambre-ink)]'
+                            }`}
+                          >
+                            · {u.email_verified ? 'Vérifié' : 'En attente'}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex flex-col gap-0.5 text-xs">
@@ -212,7 +233,12 @@ export function AdminView({
                       </div>
                     </td>
                     <td className="py-3.5 px-4 tabular-nums text-[var(--ink-soft)]">
-                      {u.stats.semestres} sem · {u.stats.ues} UE · {u.stats.matieres} mat
+                      <span className="block font-semibold text-[var(--ink)] text-xs">
+                        {u.stats.portails} portail{u.stats.portails > 1 ? 's' : ''}
+                      </span>
+                      <span className="text-xs">
+                        {u.stats.semestres} sem · {u.stats.ues} UE · {u.stats.matieres} mat
+                      </span>
                     </td>
                     <td className="py-3.5 px-4 min-w-[140px]">
                       <TricolorBar tally={u.stats.tally} />
@@ -280,15 +306,39 @@ export function AdminView({
                   <h2 className="font-display text-2xl font-bold text-[var(--ink)]">
                     Espace de {inspected.user.username}
                   </h2>
-                  <p className="text-xs text-[var(--ink-soft)] mt-0.5 tabular-nums">
-                    Créé le {new Date(inspected.user.created_at).toLocaleDateString('fr-FR')} ·{' '}
-                    {inspected.user.role === 'admin' ? 'Administrateur' : 'Étudiant'} ·{' '}
-                    {inspected.user.is_active ? 'Compte actif' : 'Compte suspendu'}
+                  <p className="text-xs text-[var(--ink-soft)] mt-0.5 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>Créé le {new Date(inspected.user.created_at).toLocaleDateString('fr-FR')}</span>
+                    <span>· {inspected.user.role === 'admin' ? 'Administrateur' : 'Étudiant'}</span>
+                    <span>· {inspected.user.is_active ? 'Compte actif' : 'Compte suspendu'}</span>
+                    {inspected.user.email && (
+                      <span className="inline-flex items-center gap-1">
+                        · {inspected.user.email}{' '}
+                        {inspected.user.email_verified ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[var(--vert)]" />
+                        ) : (
+                          <span className="text-[var(--ambre-ink)] font-semibold">(non vérifié)</span>
+                        )}
+                      </span>
+                    )}
                   </p>
                 </div>
 
                 {/* Actions administrateur sur le compte */}
                 <div className="flex flex-wrap gap-2">
+                  {!inspected.user.email_verified && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        manageUser(inspected.user.id, { action: 'verify_email' }, inspected.user.username)
+                      }
+                      className="glar-btn glar-btn-outline glar-btn-sm"
+                    >
+                      <MailCheck className="h-3.5 w-3.5 text-[var(--vert)]" />
+                      Valider l&apos;e-mail
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     disabled={busy}
@@ -393,6 +443,7 @@ export function AdminView({
               <div className="flex flex-wrap gap-1 px-6 py-3 border-b border-[var(--line)] bg-white">
                 {(
                   [
+                    { id: 'portails', label: `Portails (${inspected.portails?.length || 0})` },
                     { id: 'programme', label: `Programme (${inspected.programme.totals.matieres})` },
                     { id: 'documents', label: `Documents (${inspected.documents.length})` },
                     { id: 'notes', label: `Notes (${inspected.notes.length})` },
@@ -416,6 +467,53 @@ export function AdminView({
               </div>
 
               <div className="p-6">
+                {inspectTab === 'portails' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(inspected.portails || []).map((p) => (
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] p-4"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`grid place-items-center h-9 w-9 rounded-lg bg-gradient-to-br ${portailThemeGradient(
+                              p.theme_couleur
+                            )} text-white font-display font-bold text-xs shrink-0`}
+                          >
+                            {p.code_badge}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[var(--ink)] truncate">
+                              {p.nom}{' '}
+                              {p.is_default && (
+                                <span className="text-xs font-normal text-[var(--brand)]">(Principal)</span>
+                              )}
+                            </div>
+                            <div className="text-xs text-[var(--mute)] truncate">
+                              {p.sous_titre || 'Portail personnalisé'}
+                            </div>
+                          </div>
+                        </div>
+
+                        {!p.is_default && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm(`Supprimer le portail « ${p.nom} » ?`)) {
+                                deleteContent(inspected.user.id, 'portail', p.id);
+                              }
+                            }}
+                            className="glar-btn glar-btn-danger glar-btn-sm shrink-0"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Supprimer
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 {inspectTab === 'programme' && (
                   <div className="space-y-6">
                     {inspected.programme.semestres.length === 0 ? (

@@ -4,6 +4,8 @@ import type {
   DedicationContent,
   MatiereDetailData,
   MatiereStatut,
+  Portail,
+  PortailTheme,
   ProgrammeData,
   SoutenanceData,
   SupervisedUserDetail,
@@ -12,6 +14,7 @@ import type {
 } from './types';
 
 let authToken: string | null = null;
+let activePortailId: number | null = null;
 
 export function setAuthToken(token: string | null): void {
   authToken = token;
@@ -21,11 +24,21 @@ export function getAuthToken(): string | null {
   return authToken;
 }
 
+export function setActivePortailId(portailId: number | null): void {
+  activePortailId = portailId;
+}
+
+export function getActivePortailId(): number | null {
+  return activePortailId;
+}
+
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  data?: Record<string, unknown>;
+  constructor(message: string, status: number, data?: Record<string, unknown>) {
     super(message);
     this.status = status;
+    this.data = data;
   }
 }
 
@@ -37,6 +50,9 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   }
   if (authToken && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${authToken}`);
+  }
+  if (activePortailId && !headers.has('X-Portail-Id')) {
+    headers.set('X-Portail-Id', String(activePortailId));
   }
 
   const res = await fetch(url, {
@@ -56,7 +72,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const data = (await res.json()) as Record<string, unknown>;
   if (!res.ok) {
     const errMsg = typeof data.error === 'string' ? data.error : 'Une erreur est survenue.';
-    throw new ApiError(errMsg, res.status);
+    throw new ApiError(errMsg, res.status, data);
   }
   return data as unknown as T;
 }
@@ -82,17 +98,21 @@ export const api = {
 
   installAdmin(payload: {
     username: string;
+    email?: string;
     password: string;
     passwordConfirm: string;
     seedStarter: boolean;
-  }): Promise<{ ok: boolean; user: User; token: string; recoveryCode: string }> {
+  }): Promise<{ ok: boolean; user: User; portails: Portail[]; token: string; recoveryCode: string }> {
     return request('/api/install', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
   },
 
-  login(payload: { username: string; password: string }): Promise<{ ok: boolean; user: User; token: string }> {
+  login(payload: {
+    username: string;
+    password: string;
+  }): Promise<{ ok: boolean; user: User; portails: Portail[]; token: string }> {
     return request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -101,13 +121,48 @@ export const api = {
 
   register(payload: {
     username: string;
+    email: string;
     password: string;
     passwordConfirm: string;
     seedStarter: boolean;
-  }): Promise<{ ok: boolean; recoveryCode: string; message: string }> {
+  }): Promise<{
+    ok: boolean;
+    requiresVerification: boolean;
+    email: string;
+    emailDelivery: 'smtp' | 'preview';
+    previewCode?: string;
+    message: string;
+  }> {
     return request('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+
+  verifyEmail(payload: { email: string; code: string }): Promise<{
+    ok: boolean;
+    user: User;
+    portails: Portail[];
+    token: string;
+    recoveryCode: string;
+    message: string;
+  }> {
+    return request('/api/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  resendVerificationCode(email: string): Promise<{
+    ok: boolean;
+    email: string;
+    emailDelivery: 'smtp' | 'preview';
+    previewCode?: string;
+    message: string;
+  }> {
+    return request('/api/auth/resend-code', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
     });
   },
 
@@ -142,6 +197,68 @@ export const api = {
     return request('/api/account/recovery', {
       method: 'POST',
       body: JSON.stringify({ currentPassword }),
+    });
+  },
+
+  requestEmailChange(payload: {
+    currentPassword: string;
+    email: string;
+  }): Promise<{
+    ok: boolean;
+    email: string;
+    emailDelivery: 'smtp' | 'preview';
+    previewCode?: string;
+    message: string;
+  }> {
+    return request('/api/account/email/request', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  verifyEmailChange(payload: { email: string; code: string }): Promise<{ ok: boolean; user: User; message: string }> {
+    return request('/api/account/email/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  // Portails
+  listPortails(): Promise<{ portails: Portail[] }> {
+    return request('/api/portails');
+  },
+
+  createPortail(payload: {
+    nom: string;
+    sous_titre?: string;
+    code_badge?: string;
+    theme_couleur?: PortailTheme;
+    seedStarter?: boolean;
+  }): Promise<{ ok: boolean; portail: Portail; portails: Portail[]; message: string }> {
+    return request('/api/portails', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updatePortail(
+    id: number,
+    payload: {
+      nom?: string;
+      sous_titre?: string;
+      code_badge?: string;
+      theme_couleur?: PortailTheme;
+    }
+  ): Promise<{ ok: boolean; portail: Portail; portails: Portail[]; message: string }> {
+    return request(`/api/portails/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deletePortail(id: number): Promise<{ ok: boolean; portails: Portail[]; message: string }> {
+    return request(`/api/portails/${id}`, {
+      method: 'DELETE',
     });
   },
 
@@ -251,6 +368,9 @@ export const api = {
     const headers = new Headers({ 'X-Requested-With': 'XMLHttpRequest' });
     if (authToken) {
       headers.set('Authorization', `Bearer ${authToken}`);
+    }
+    if (activePortailId) {
+      headers.set('X-Portail-Id', String(activePortailId));
     }
     const res = await fetch(`/api/documents/${docId}${download ? '?dl=1' : ''}`, {
       headers,
@@ -385,7 +505,14 @@ export const api = {
   manageUser(
     userId: number,
     payload: {
-      action: 'toggle_active' | 'set_role' | 'reset_recovery' | 'set_password' | 'seed_starter' | 'delete_user';
+      action:
+        | 'toggle_active'
+        | 'verify_email'
+        | 'set_role'
+        | 'reset_recovery'
+        | 'set_password'
+        | 'seed_starter'
+        | 'delete_user';
       role?: 'admin' | 'user';
       newPassword?: string;
     }
@@ -398,7 +525,7 @@ export const api = {
 
   adminDeleteContent(
     userId: number,
-    kind: 'document' | 'note' | 'video' | 'semestre' | 'ue' | 'matiere',
+    kind: 'portail' | 'document' | 'note' | 'video' | 'semestre' | 'ue' | 'matiere',
     itemId: number
   ): Promise<{ ok: boolean; message: string }> {
     return request(`/api/admin/users/${userId}/delete-content`, {

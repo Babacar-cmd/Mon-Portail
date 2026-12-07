@@ -4,10 +4,12 @@ import {
   createRecoveryCodeForUser,
   DbDocument,
   DbNote,
+  DbPortail,
   DbUser,
   DbVideo,
   execute,
   hashPassword,
+  listPortailsForUser,
   queryAll,
   queryOne,
   seedGlarStarterForUser,
@@ -25,7 +27,9 @@ export async function getAdminOverview(req: Request, res: Response): Promise<voi
 
   const userSummaries = await Promise.all(
     users.map(async (u) => {
-      const tree = await buildUserProgrammeTree(Number(u.id));
+      const uid = Number(u.id);
+      const tree = await buildUserProgrammeTree(uid);
+      const portails = await listPortailsForUser(uid);
       const docs = await queryOne<{ c: number }>(
         `SELECT COUNT(*) AS c FROM documents d
          JOIN matieres m ON d.matiere_id = m.id
@@ -42,7 +46,7 @@ export async function getAdminOverview(req: Request, res: Response): Promise<voi
       );
       const videos = await queryOne<{ c: number }>('SELECT COUNT(*) AS c FROM videos WHERE user_id = ?', [u.id]);
       const sout = await queryOne<{ titre: string; date_soutenance: string | null }>(
-        'SELECT titre, date_soutenance FROM soutenance WHERE user_id = ?',
+        'SELECT titre, date_soutenance FROM soutenance WHERE user_id = ? ORDER BY id ASC LIMIT 1',
         [u.id]
       );
       const taches = await queryOne<{ total: number; done: number }>(
@@ -51,14 +55,17 @@ export async function getAdminOverview(req: Request, res: Response): Promise<voi
       );
 
       return {
-        id: Number(u.id),
+        id: uid,
         username: u.username,
+        email: u.email || null,
+        email_verified: Number(u.email_verified) === 1,
         role: u.role,
         is_active: Number(u.is_active) === 1,
         has_recovery_code: Boolean(u.recovery_hash),
         created_at: u.created_at,
         last_login_at: u.last_login_at,
         stats: {
+          portails: portails.length,
           semestres: tree.totals.semestres,
           ues: tree.totals.ues,
           matieres: tree.totals.matieres,
@@ -79,6 +86,7 @@ export async function getAdminOverview(req: Request, res: Response): Promise<voi
     (acc, item) => {
       acc.totalUsers += 1;
       if (item.is_active) acc.activeUsers += 1;
+      acc.portails += item.stats.portails;
       acc.semestres += item.stats.semestres;
       acc.ues += item.stats.ues;
       acc.matieres += item.stats.matieres;
@@ -94,6 +102,7 @@ export async function getAdminOverview(req: Request, res: Response): Promise<voi
     {
       totalUsers: 0,
       activeUsers: 0,
+      portails: 0,
       semestres: 0,
       ues: 0,
       matieres: 0,
@@ -122,6 +131,7 @@ export async function inspectUserSpace(req: Request, res: Response): Promise<voi
     return;
   }
 
+  const portails = await listPortailsForUser(targetId);
   const programme = await buildUserProgrammeTree(targetId);
   const docsRaw = await queryAll<DbDocument>(
     `SELECT d.id, d.matiere_id, d.document_name, d.file_size, d.mime_type, d.created_at
@@ -156,7 +166,7 @@ export async function inspectUserSpace(req: Request, res: Response): Promise<voi
   );
 
   const videos = await queryAll<DbVideo>(
-    'SELECT id, user_id, matiere_id, titre, youtube_id, created_at FROM videos WHERE user_id = ? ORDER BY id DESC',
+    'SELECT id, user_id, portail_id, matiere_id, titre, youtube_id, created_at FROM videos WHERE user_id = ? ORDER BY id DESC',
     [targetId]
   );
 
@@ -166,12 +176,24 @@ export async function inspectUserSpace(req: Request, res: Response): Promise<voi
     user: {
       id: Number(target.id),
       username: target.username,
+      email: target.email || null,
+      email_verified: Number(target.email_verified) === 1,
       role: target.role,
       is_active: Number(target.is_active) === 1,
       has_recovery_code: Boolean(target.recovery_hash),
       created_at: target.created_at,
       last_login_at: target.last_login_at,
     },
+    portails: portails.map((p: DbPortail) => ({
+      id: Number(p.id),
+      user_id: Number(p.user_id),
+      nom: p.nom,
+      sous_titre: p.sous_titre || '',
+      code_badge: p.code_badge || 'L3',
+      theme_couleur: p.theme_couleur || 'emerald',
+      is_default: Number(p.is_default) === 1,
+      created_at: p.created_at,
+    })),
     programme,
     documents,
     notes,
@@ -208,6 +230,16 @@ export async function manageUser(req: Request, res: Response): Promise<void> {
       ok: true,
       message: nextActive === 1 ? 'Compte réactivé.' : 'Compte suspendu.',
     });
+    return;
+  }
+
+  if (action === 'verify_email') {
+    await execute('UPDATE users SET email_verified = 1, email_verified_at = ? WHERE id = ?', [
+      new Date().toISOString(),
+      targetId,
+    ]);
+    await execute('DELETE FROM email_verifications WHERE user_id = ?', [targetId]);
+    res.json({ ok: true, message: `Adresse e-mail validée pour ${target.username}.` });
     return;
   }
 
@@ -250,7 +282,7 @@ export async function manageUser(req: Request, res: Response): Promise<void> {
 
   if (action === 'seed_starter') {
     await seedGlarStarterForUser(targetId);
-    res.json({ ok: true, message: `Programme L3 GLAR importé dans l'espace de ${target.username}.` });
+    res.json({ ok: true, message: `Programme L3 GLAR importé dans GLAR Portail de ${target.username}.` });
     return;
   }
 
@@ -280,7 +312,9 @@ export async function adminDeleteContent(req: Request, res: Response): Promise<v
     return;
   }
 
-  if (kind === 'document') {
+  if (kind === 'portail') {
+    await execute('DELETE FROM portails WHERE id = ? AND user_id = ? AND is_default = 0', [itemId, targetUserId]);
+  } else if (kind === 'document') {
     await execute(
       'DELETE FROM documents WHERE id = ? AND matiere_id IN (SELECT m.id FROM matieres m JOIN ues u ON m.ue_id = u.id WHERE u.user_id = ?)',
       [itemId, targetUserId]

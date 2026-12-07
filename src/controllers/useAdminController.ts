@@ -55,7 +55,14 @@ export function useAdminController(notify: (kind: 'success' | 'error', text: str
     async (
       userId: number,
       payload: {
-        action: 'toggle_active' | 'set_role' | 'reset_recovery' | 'set_password' | 'seed_starter' | 'delete_user';
+        action:
+          | 'toggle_active'
+          | 'verify_email'
+          | 'set_role'
+          | 'reset_recovery'
+          | 'set_password'
+          | 'seed_starter'
+          | 'delete_user';
         role?: 'admin' | 'user';
         newPassword?: string;
       },
@@ -91,7 +98,7 @@ export function useAdminController(notify: (kind: 'success' | 'error', text: str
   const deleteContent = useCallback(
     async (
       userId: number,
-      kind: 'document' | 'note' | 'video' | 'semestre' | 'ue' | 'matiere',
+      kind: 'portail' | 'document' | 'note' | 'video' | 'semestre' | 'ue' | 'matiere',
       itemId: number
     ) => {
       setBusy(true);

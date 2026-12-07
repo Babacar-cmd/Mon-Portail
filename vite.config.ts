@@ -22,10 +22,10 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          name: 'GLAR Portal',
-          short_name: 'GLAR Portal',
+          name: 'GLAR Portail',
+          short_name: 'GLAR Portail',
           description:
-            'Espace de révision Licence 3 Génie Logiciel et Administration Réseaux : programme, cours, vidéos, notes et soutenance.',
+            'Espace de révision de la L1 au Master 2 et portails personnalisés : programme, cours, vidéos, notes et soutenance.',
           lang: 'fr',
           dir: 'ltr',
           start_url: '/',

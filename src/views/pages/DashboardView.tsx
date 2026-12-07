@@ -1,18 +1,25 @@
 import { FormEvent, useState } from 'react';
-import { BookOpen, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { BookOpen, Layers, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useDashboardController } from '../../controllers/useDashboardController';
-import type { MatiereStatut, User } from '../../models/types';
+import type { MatiereStatut, Portail, User } from '../../models/types';
 import { Modal } from '../components/Modal';
+import { portailThemeGradient } from '../components/PortailModal';
 import { statutToneClass, TricolorBar, TricolorLegend } from '../components/TricolorBar';
 
 export function DashboardView({
   user,
+  activePortail,
   onOpenMatiere,
+  onOpenCreatePortail,
+  onEditActivePortail,
   notify,
 }: {
   user: User;
+  activePortail: Portail | null;
   onOpenMatiere: (matiereId: number) => void;
+  onOpenCreatePortail: () => void;
+  onEditActivePortail: () => void;
   notify: (kind: 'success' | 'error', text: string) => void;
 }) {
   const {
@@ -121,15 +128,40 @@ export function DashboardView({
     <div className="mx-auto max-w-[1180px] px-4 sm:px-6 py-8 pb-16">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
         <div>
+          {activePortail && (
+            <div className="mb-2 inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink-soft)]">
+              <span
+                className={`inline-grid place-items-center h-6 px-2 rounded-md bg-gradient-to-br ${portailThemeGradient(
+                  activePortail.theme_couleur
+                )} text-white font-display font-bold text-[11px]`}
+              >
+                {activePortail.code_badge}
+              </span>
+              <span className="text-[var(--ink)]">{activePortail.nom}</span>
+              <button
+                type="button"
+                onClick={onEditActivePortail}
+                title="Personnaliser ce portail"
+                className="p-1 rounded hover:bg-[var(--line-soft)] text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[var(--ink)]">
             Bonjour {user.username}
           </h1>
           <p className="mt-1.5 text-[var(--ink-soft)] max-w-[54ch]">
-            Suivez votre avancement par semestre et cliquez sur une matière pour ouvrir vos supports et notes.
+            Suivez votre avancement par semestre dans{' '}
+            <strong className="text-[var(--ink)]">{activePortail?.nom || 'GLAR Portail'}</strong> et cliquez sur une matière pour ouvrir vos supports et notes.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={onOpenCreatePortail} className="glar-btn glar-btn-outline">
+            <Layers className="h-4 w-4" />
+            Créer mon Portail
+          </button>
           <button type="button" onClick={() => setShowAddSemestre(true)} className="glar-btn glar-btn-outline">
             <Plus className="h-4 w-4" />
             Ajouter un semestre
@@ -186,7 +218,9 @@ export function DashboardView({
         </div>
 
         <div>
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white">Progression générale</h2>
+          <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+            Progression — {activePortail?.nom || 'GLAR Portail'}
+          </h2>
           <p className="mt-1 mb-4 text-sm text-[#c3dcd5] tabular-nums">
             {totalMatieres === 0
               ? 'Ajoutez un premier semestre pour commencer votre programme de révision.'
@@ -243,27 +277,31 @@ export function DashboardView({
       {semestres.length === 0 ? (
         <section className="mt-8 rounded-2xl border-2 border-dashed border-[#c3cfcc] bg-white/70 px-6 py-12 text-center">
           <BookOpen className="h-9 w-9 mx-auto text-[var(--brand)] mb-3" />
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">Aucun semestre enregistré</h2>
+          <h2 className="font-display text-xl font-bold text-[var(--ink)]">
+            Aucun semestre dans {activePortail?.nom || 'ce portail'}
+          </h2>
           <p className="mt-1.5 text-sm text-[var(--ink-soft)] max-w-md mx-auto">
-            Importez le programme complet Licence 3 GLAR avec vos supports de cours, ou créez un semestre personnalisé.
+            {activePortail?.is_default
+              ? 'Importez le programme complet Licence 3 GLAR avec vos supports de cours, ou créez un semestre personnalisé.'
+              : 'Créez votre premier semestre sur mesure pour ce portail, ou importez le modèle L3 GLAR comme base.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <button
               type="button"
-              disabled={busy}
-              onClick={importStarter}
-              className="glar-btn glar-btn-primary"
-            >
-              <Sparkles className="h-4 w-4" />
-              Importer le programme L3 GLAR
-            </button>
-            <button
-              type="button"
               onClick={() => setShowAddSemestre(true)}
-              className="glar-btn glar-btn-outline"
+              className="glar-btn glar-btn-primary"
             >
               <Plus className="h-4 w-4" />
               Créer un semestre
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={importStarter}
+              className="glar-btn glar-btn-outline"
+            >
+              <Sparkles className="h-4 w-4" />
+              Importer le modèle L3 GLAR
             </button>
           </div>
         </section>

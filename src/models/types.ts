@@ -1,9 +1,12 @@
 export type UserRole = 'admin' | 'user';
 export type MatiereStatut = 'A revoir' | 'En cours' | 'Revisée';
+export type PortailTheme = 'emerald' | 'cobalt' | 'amber' | 'burgundy';
 
 export interface User {
   id: number;
   username: string;
+  email: string | null;
+  email_verified: boolean;
   role: UserRole;
   is_active: boolean;
   has_recovery_code: boolean;
@@ -11,9 +14,21 @@ export interface User {
   last_login_at: string | null;
 }
 
+export interface Portail {
+  id: number;
+  user_id: number;
+  nom: string;
+  sous_titre: string;
+  code_badge: string;
+  theme_couleur: PortailTheme;
+  is_default: boolean;
+  created_at: string;
+}
+
 export interface BootstrapResponse {
   installed: boolean;
   user: User | null;
+  portails: Portail[];
 }
 
 export interface Tally {
@@ -36,6 +51,7 @@ export interface Ue {
   id: number;
   nom_ue: string;
   user_id: number;
+  portail_id?: number;
   semestre_id: number;
   tally: Tally;
   matieres: MatiereSummary[];
@@ -45,6 +61,7 @@ export interface Semestre {
   id: number;
   nom_semestre: string;
   user_id: number;
+  portail_id?: number;
   tally: Tally;
   ues: Ue[];
 }
@@ -80,6 +97,7 @@ export interface NoteItem {
 export interface VideoItem {
   id: number;
   user_id: number;
+  portail_id?: number;
   matiere_id: number | null;
   titre: string;
   youtube_id: string;
@@ -102,6 +120,7 @@ export interface MatiereDetailData {
 
 export interface SoutenanceInfos {
   user_id: number;
+  portail_id?: number;
   titre: string;
   date_soutenance: string | null;
   lieu: string;
@@ -146,6 +165,7 @@ export interface DedicationContent {
 
 export interface AdminUserSummary extends User {
   stats: {
+    portails: number;
     semestres: number;
     ues: number;
     matieres: number;
@@ -164,6 +184,7 @@ export interface AdminOverviewData {
   globalTotals: {
     totalUsers: number;
     activeUsers: number;
+    portails: number;
     semestres: number;
     ues: number;
     matieres: number;
@@ -178,6 +199,7 @@ export interface AdminOverviewData {
 
 export interface SupervisedUserDetail {
   user: User;
+  portails: Portail[];
   programme: ProgrammeData;
   documents: DocumentItem[];
   notes: NoteItem[];
