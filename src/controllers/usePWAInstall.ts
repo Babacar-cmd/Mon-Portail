@@ -5,6 +5,29 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+const INSTALLED_STORAGE_KEY = 'bm_plus_pwa_installed';
+
+function readStoredInstalled(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(INSTALLED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeStoredInstalled(installed: boolean): void {
+  try {
+    if (typeof window === 'undefined') return;
+    if (installed) {
+      window.localStorage.setItem(INSTALLED_STORAGE_KEY, '1');
+    } else {
+      window.localStorage.removeItem(INSTALLED_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 function checkStandaloneDisplay(): boolean {
   if (typeof window === 'undefined') return false;
   return (
@@ -17,11 +40,17 @@ function checkStandaloneDisplay(): boolean {
 
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(() => checkStandaloneDisplay());
+  const [isInstalled, setIsInstalled] = useState(() => checkStandaloneDisplay() || readStoredInstalled());
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
-    setIsInstalled(checkStandaloneDisplay());
+    const standalone = checkStandaloneDisplay();
+    if (standalone) {
+      writeStoredInstalled(true);
+      setIsInstalled(true);
+    } else if (readStoredInstalled()) {
+      setIsInstalled(true);
+    }
 
     const nav = window.navigator as Navigator & {
       getInstalledRelatedApps?: () => Promise<Array<{ platform?: string; url?: string }>>;
@@ -31,6 +60,7 @@ export function usePWAInstall() {
         .getInstalledRelatedApps()
         .then((apps) => {
           if (Array.isArray(apps) && apps.length > 0) {
+            writeStoredInstalled(true);
             setIsInstalled(true);
           }
         })
@@ -48,19 +78,24 @@ export function usePWAInstall() {
     const standaloneQuery = window.matchMedia('(display-mode: standalone)');
     const onDisplayModeChange = () => {
       if (checkStandaloneDisplay()) {
+        writeStoredInstalled(true);
         setIsInstalled(true);
       }
     };
     standaloneQuery.addEventListener?.('change', onDisplayModeChange);
 
+    // If Chrome/Edge fires beforeinstallprompt in a browser tab, the app is not currently installed
     const onPrompt = (e: Event) => {
       e.preventDefault();
       if (!checkStandaloneDisplay()) {
+        writeStoredInstalled(false);
         setIsInstalled(false);
       }
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
+
     const onInstalled = () => {
+      writeStoredInstalled(true);
       setIsInstalled(true);
       setDeferredPrompt(null);
     };
@@ -79,6 +114,7 @@ export function usePWAInstall() {
       await deferredPrompt.prompt();
       const res = await deferredPrompt.userChoice;
       if (res.outcome === 'accepted') {
+        writeStoredInstalled(true);
         setIsInstalled(true);
         setDeferredPrompt(null);
       }

@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowDown,
+  BookOpenCheck,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -8,6 +10,8 @@ import {
   Copy,
   Eye,
   EyeOff,
+  GraduationCap,
+  Layers,
   Lock,
   MailCheck,
   RefreshCw,
@@ -15,8 +19,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { usePWAInstall } from '../../controllers/usePWAInstall';
 import { ApiError, api } from '../../models/apiClient';
 import type { DedicationContent, Portail, User } from '../../models/types';
+import { BmPlusLogo } from '../components/BmPlusLogo';
 import { OfflineIndicator } from '../components/OfflineIndicator';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 
@@ -51,6 +57,33 @@ const SCHOOLS = [
   { name: 'LSED', full: "Lycée Scientifique d'Excellence", src: '/assets/aistudio/LSED1_50fc8d20.png' },
 ];
 
+const CAPABILITIES = [
+  {
+    num: '01',
+    title: 'Portails multi-filières',
+    desc: 'Créez un espace sur mesure pour votre branche : Licence, Master, BTS, prépa ou concours.',
+    meta: 'Licence · Master · Prépa',
+    accent: 'linear-gradient(90deg, var(--vert), #108068)',
+    icon: Layers,
+  },
+  {
+    num: '02',
+    title: 'Cours, vidéos & notes',
+    desc: 'Centralisez vos PDF, fiches de synthèse et vidéos de révision par semestre et par UE.',
+    meta: 'PDF · Fiches · Vidéos',
+    accent: 'linear-gradient(90deg, var(--ambre), var(--gold))',
+    icon: BookOpenCheck,
+  },
+  {
+    num: '03',
+    title: 'Soutenance & mode hors-ligne',
+    desc: 'Structurez votre oral, préparez les questions du jury et révisez même sans connexion.',
+    meta: 'Oral · Jury · PWA',
+    accent: 'linear-gradient(90deg, var(--rouge), #e06a4f)',
+    icon: GraduationCap,
+  },
+];
+
 type AuthTab = 'login' | 'register' | 'verify' | 'forgot';
 
 export function AuthView({
@@ -65,6 +98,7 @@ export function AuthView({
     initialPortails?: Portail[]
   ) => void;
 }) {
+  const { isInstalled: pwaInstalled } = usePWAInstall();
   const [slideIdx, setSlideIdx] = useState(0);
   const [tab, setTab] = useState<AuthTab>('login');
   const [showPwd, setShowPwd] = useState(false);
@@ -319,13 +353,13 @@ export function AuthView({
   const currentSlide = HERO_SLIDES[slideIdx];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)]">
+    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
       <OfflineIndicator />
 
       {/* ====================================================================
-          PARTIE HAUTE : Vitrine Émeraude & Images qui défilent
+          PARTIE HAUTE : Vitrine Émeraude, Logo BM+ & Images primaires
          ==================================================================== */}
-      <section className="glar-hero-surface relative text-white pb-20 sm:pb-24">
+      <section className="glar-hero-surface relative text-white pb-16 sm:pb-20">
         <div
           className="h-1.5 w-full"
           style={{
@@ -335,69 +369,95 @@ export function AuthView({
           aria-hidden="true"
         />
 
-        <div className="mx-auto max-w-[1060px] px-4 sm:px-8 pt-6 sm:pt-8">
-          {/* Barre supérieure d'identité */}
-          <header className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="grid place-items-center h-11 w-11 rounded-xl bg-white text-[var(--brand-obsidian)] font-display font-extrabold text-base shadow-lg">
-                L3
-              </span>
-              <div>
-                <span className="block font-display font-bold text-lg sm:text-xl leading-tight tracking-tight">
-                  GLAR Portail
-                </span>
-                <span className="block text-xs sm:text-sm text-[#9fc4bb]">
-                  Génie Logiciel et Administration Réseaux
-                </span>
-              </div>
-            </div>
+        <div className="mx-auto max-w-[1140px] px-4 sm:px-8 pt-6 sm:pt-7">
+          {/* Top Bar : 3 zones épurées (Logo BM+ · Liens · CTA principal) */}
+          <header className="flex items-center justify-between gap-8">
+            <a href="#top" id="top" className="shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--gold)] rounded-xl">
+              <BmPlusLogo size="md" tone="light" />
+            </a>
 
-            <div className="flex items-center gap-2.5">
+            <nav
+              aria-label="Navigation d'accueil"
+              className="hidden md:flex items-center gap-7 text-sm font-medium text-[#c8e0da]"
+            >
+              <a
+                href="#apercu"
+                className="whitespace-nowrap shrink-0 hover:text-white hover:underline underline-offset-4 transition-colors"
+              >
+                Aperçu
+              </a>
+              <a
+                href="#ecoles"
+                className="whitespace-nowrap shrink-0 hover:text-white hover:underline underline-offset-4 transition-colors"
+              >
+                Établissements
+              </a>
+              <a
+                href="#methode"
+                className="whitespace-nowrap shrink-0 hover:text-white hover:underline underline-offset-4 transition-colors"
+              >
+                Fonctionnalités
+              </a>
               <a
                 href="#espace-acces"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-white/20 transition-colors"
+                className="whitespace-nowrap shrink-0 hover:text-white hover:underline underline-offset-4 transition-colors"
+              >
+                Connexion
+              </a>
+            </nav>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <a
+                href="#espace-acces"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--gold)] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#051b18] shadow-md hover:bg-[#f2cc63] transition-colors whitespace-nowrap shrink-0"
               >
                 <span>{installed ? 'Accéder à mon espace' : 'Installer la plateforme'}</span>
+                <ArrowDown className="h-3.5 w-3.5" />
               </a>
             </div>
           </header>
 
-          {/* Titre éditorial */}
+          {/* Titre éditorial multi-filières */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-8 sm:mt-10 text-center max-w-3xl mx-auto space-y-3"
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-10 sm:mt-14 text-center max-w-3xl mx-auto space-y-4"
           >
-            <h1 className="font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-white">
+            <h1
+              className="font-display font-extrabold leading-[1.05] tracking-tight text-white text-balance"
+              style={{ fontSize: 'clamp(2.15rem, 4.4vw, 3.6rem)' }}
+            >
               Vos révisions <span className="text-[var(--gold)]">de la L1 au M2</span>, et vos portails sur mesure.
             </h1>
-            <p className="text-sm sm:text-base text-[#c3dcd5] max-w-[58ch] mx-auto leading-relaxed">
-              Retrouvez GLAR Portail ou créez votre propre Portail académique. Organisez vos semestres, UE, supports de cours, vidéos et votre soutenance.
+            <p className="text-sm sm:text-base text-[#cde2dc] max-w-[58ch] mx-auto leading-relaxed">
+              Une plateforme pensée pour toutes les filières et promotions. Créez votre Portail, organisez vos semestres, UE, supports de cours, vidéos et préparez votre soutenance.
             </p>
           </motion.div>
 
-          {/* Grand Carrousel Panoramique */}
+          {/* Grand Carrousel Panoramique (images primaires conservées) */}
           <motion.section
+            id="apercu"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-8 relative mx-auto max-w-[960px] overflow-hidden rounded-2xl sm:rounded-3xl aspect-[16/10] sm:aspect-[16/9] bg-[#031411] border border-white/15 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)]"
+            transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-9 relative mx-auto max-w-[1000px] overflow-hidden rounded-2xl sm:rounded-3xl aspect-[16/10] sm:aspect-[16/9] bg-[#031411] border border-white/15 bm-showcase-frame"
             aria-roledescription="carrousel"
             aria-label="Dédicace d'excellence"
           >
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentSlide.src}
-                initial={{ opacity: 0, scale: 1.03 }}
+                initial={{ opacity: 0, scale: 1.02 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.65, ease: 'easeOut' }}
+                transition={{ duration: 0.6, ease: 'easeOut' }}
                 className="absolute inset-0"
               >
                 <img
                   src={currentSlide.src}
                   alt={currentSlide.alt}
+                  referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
                 />
               </motion.div>
@@ -407,7 +467,7 @@ export function AuthView({
               type="button"
               onClick={() => setSlideIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
               aria-label="Photo précédente"
-              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 grid place-items-center h-10 w-10 rounded-full border border-white/20 bg-[#041613]/65 backdrop-blur-sm hover:bg-[#041613]/90 text-white cursor-pointer transition-all"
+              className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 grid place-items-center h-11 w-11 rounded-full border border-white/25 bg-[#041613]/70 backdrop-blur-sm hover:bg-[#041613]/95 hover:border-[var(--gold)]/60 text-white cursor-pointer transition-all"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -415,65 +475,143 @@ export function AuthView({
               type="button"
               onClick={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
               aria-label="Photo suivante"
-              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 grid place-items-center h-10 w-10 rounded-full border border-white/20 bg-[#041613]/65 backdrop-blur-sm hover:bg-[#041613]/90 text-white cursor-pointer transition-all"
+              className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 grid place-items-center h-11 w-11 rounded-full border border-white/25 bg-[#041613]/70 backdrop-blur-sm hover:bg-[#041613]/95 hover:border-[var(--gold)]/60 text-white cursor-pointer transition-all"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
 
             <div
-              className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 px-5 pb-4 pt-16 sm:px-7 sm:pb-5"
+              className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 px-5 pb-4 pt-20 sm:px-8 sm:pb-6"
               style={{
                 background:
-                  'linear-gradient(to top, rgba(3, 18, 15, 0.94) 0%, rgba(3, 18, 15, 0.55) 55%, transparent 100%)',
+                  'linear-gradient(to top, rgba(3, 18, 15, 0.94) 0%, rgba(3, 18, 15, 0.52) 55%, transparent 100%)',
               }}
             >
               <div>
-                <span className="block text-[11px] font-semibold uppercase tracking-widest text-[var(--gold)]">
+                <span className="block text-xs font-semibold tracking-wider text-[var(--gold)]">
                   Dédicace d&apos;excellence
                 </span>
-                <span className="block font-display text-base sm:text-lg font-bold text-white mt-0.5">
+                <span className="block font-display text-base sm:text-xl font-bold text-white mt-0.5">
                   {currentSlide.label}
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
-                {HERO_SLIDES.map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setSlideIdx(idx)}
-                    aria-label={`Photo ${idx + 1}`}
-                    aria-current={idx === slideIdx ? 'true' : undefined}
-                    className={`h-2 rounded-full transition-all cursor-pointer ${
-                      idx === slideIdx ? 'w-7 bg-[var(--gold)]' : 'w-2 bg-white/45 hover:bg-white/75'
-                    }`}
-                  />
-                ))}
+              <div className="flex items-center gap-3">
+                <span className="font-mono-num text-xs text-white/75 tabular-nums">
+                  {String(slideIdx + 1).padStart(2, '0')} / {String(HERO_SLIDES.length).padStart(2, '0')}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {HERO_SLIDES.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setSlideIdx(idx)}
+                      aria-label={`Photo ${idx + 1}`}
+                      aria-current={idx === slideIdx ? 'true' : undefined}
+                      className={`h-2 rounded-full transition-all cursor-pointer ${
+                        idx === slideIdx ? 'w-7 bg-[var(--gold)]' : 'w-2 bg-white/45 hover:bg-white/75'
+                      }`}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
           </motion.section>
 
-          {/* Établissements d'honneur */}
-          <div className="mt-8 grid grid-cols-5 gap-3 sm:gap-5 max-w-[460px] mx-auto">
-            {SCHOOLS.map((school, idx) => (
-              <div
-                key={school.name}
-                title={school.full}
-                className="glar-school grid justify-items-center gap-2"
-                style={{ ['--i' as string]: idx }}
-              >
-                <div className="glar-school-img h-14 w-14 sm:h-16 sm:w-16 overflow-hidden rounded-full border-2 border-white/35 bg-[#06201c] shadow-lg">
-                  <img
-                    src={school.src}
-                    alt={school.name}
-                    className="h-full w-full object-cover object-[center_20%]"
-                  />
+          {/* Établissements d'honneur (images primaires conservées) */}
+          <div id="ecoles" className="mt-10 max-w-[540px] mx-auto text-center">
+            <p className="text-xs font-semibold tracking-wider text-[#9fc4bb] mb-5">
+              Établissements d&apos;honneur
+            </p>
+            <div className="grid grid-cols-5 gap-3 sm:gap-6">
+              {SCHOOLS.map((school, idx) => (
+                <div
+                  key={school.name}
+                  title={school.full}
+                  className="glar-school grid justify-items-center gap-2"
+                  style={{ ['--i' as string]: idx }}
+                >
+                  <div className="glar-school-img h-14 w-14 sm:h-[68px] sm:w-[68px] overflow-hidden rounded-full border-2 border-white/35 bg-[#06201c] shadow-lg">
+                    <img
+                      src={school.src}
+                      alt={school.name}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover object-[center_20%]"
+                    />
+                  </div>
+                  <span className="text-xs font-semibold tracking-wide text-[#cde2dc] transition-colors">
+                    {school.name}
+                  </span>
                 </div>
-                <span className="text-xs font-semibold tracking-wide text-[#c3dcd5] transition-colors">
-                  {school.name}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          BANDEAU ARCHITECTURAL DE FONCTIONNALITÉS (Multi-branches)
+         ==================================================================== */}
+      <section id="methode" className="bm-capabilities-band border-b border-[var(--line)]">
+        <div
+          className="h-px w-full"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(236, 192, 76, 0.55) 50%, transparent 100%)',
+          }}
+          aria-hidden="true"
+        />
+        <div className="mx-auto max-w-[1060px] px-4 sm:px-8 py-9 sm:py-11">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
+            {CAPABILITIES.map((cap, idx) => {
+              const Icon = cap.icon;
+              return (
+                <motion.article
+                  key={cap.num}
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ duration: 0.42, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                  className="bm-pillar-card flex flex-col justify-between p-6"
+                  style={{ ['--pillar-accent' as string]: cap.accent }}
+                >
+                  {/* Filigrane architectural en arrière-plan */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none select-none absolute top-3.5 right-4 font-display text-5xl font-extrabold leading-none tracking-tighter text-[#0c5848]/[0.06]"
+                  >
+                    {cap.num}
+                  </span>
+
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3.5">
+                      <span className="bm-pillar-crest grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--gold)]">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <span className="font-mono-num block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--brand)]">
+                          Pilier {cap.num}
+                        </span>
+                        <h2 className="font-display text-[17px] font-bold leading-snug text-[var(--ink)]">
+                          {cap.title}
+                        </h2>
+                      </div>
+                    </div>
+
+                    <p className="text-sm text-[var(--ink-soft)] leading-relaxed">{cap.desc}</p>
+                  </div>
+
+                  <div className="mt-5 pt-3.5 border-t border-[var(--line-soft)] flex items-center justify-between text-[11px] font-medium tracking-wide text-[var(--mute)]">
+                    <span>{cap.meta}</span>
+                    <span
+                      className="h-1.5 w-6 rounded-full"
+                      style={{ background: cap.accent }}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </motion.article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -481,18 +619,18 @@ export function AuthView({
       {/* ====================================================================
           PARTIE BASSE (SOUS LES IMAGES QUI DÉFILENT) : Formulaire & Dédicace
          ==================================================================== */}
-      <main id="espace-acces" className="relative z-10 flex-1 px-4 sm:px-8 -mt-12 pb-16">
+      <main id="espace-acces" className="relative z-10 flex-1 px-4 sm:px-8 pt-10 pb-16">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.14 }}
-          className="mx-auto max-w-[960px] grid grid-cols-1 lg:grid-cols-[1.25fr_0.85fr] gap-6 items-start"
+          transition={{ duration: 0.4, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto max-w-[1060px] grid grid-cols-1 lg:grid-cols-[1.28fr_0.82fr] gap-7 items-start"
         >
           {/* Carte principale : Connexion / Inscription / Vérification / Installation Admin */}
-          <div className="glar-card-elevated p-6 sm:p-8">
+          <div className="glar-card-elevated p-6 sm:p-9">
             {!installed ? (
               <div className="space-y-5">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand)]">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-[var(--brand)]">
                   <ShieldCheck className="h-4 w-4" />
                   <span>Installation initiale de la plateforme</span>
                 </div>
@@ -501,7 +639,7 @@ export function AuthView({
                     Installer le compte Administrateur
                   </h2>
                   <p className="mt-1.5 text-sm text-[var(--ink-soft)]">
-                    Créez le compte administrateur principal pour superviser tous les comptes et précharger le programme GLAR Portail.
+                    Créez le compte administrateur principal pour superviser tous les comptes et démarrer BM+.
                   </p>
                 </div>
 
@@ -605,12 +743,12 @@ export function AuthView({
                       className="mt-0.5 h-4 w-4 accent-[var(--brand)]"
                     />
                     <span>
-                      Précharger le programme officiel L3 GLAR (Semestres 5 &amp; 6 et supports de cours).
+                      Précharger le portail modèle L3 GLAR (Semestres 5 &amp; 6 et supports de cours).
                     </span>
                   </label>
 
                   <button type="submit" disabled={busy} className="glar-btn glar-btn-primary w-full h-12 text-base">
-                    {busy ? 'Installation en cours…' : 'Installer et ouvrir GLAR Portail'}
+                    {busy ? 'Installation en cours…' : 'Installer et ouvrir BM+'}
                   </button>
                 </form>
               </div>
@@ -619,10 +757,10 @@ export function AuthView({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--ink)]">
-                      Espace de révision
+                      Accéder à votre espace
                     </h2>
                     <p className="mt-1 text-sm text-[var(--ink-soft)]">
-                      Accédez à GLAR Portail et à vos portails personnalisés.
+                      Connectez-vous à BM+ ou créez votre compte pour gérer vos portails par filière.
                     </p>
                   </div>
                 </div>
@@ -638,7 +776,7 @@ export function AuthView({
                       role="tab"
                       aria-selected={tab === 'login'}
                       onClick={() => switchAuthTab('login')}
-                      className={`h-10 rounded-lg text-sm font-semibold cursor-pointer transition-all ${
+                      className={`h-10 rounded-lg text-sm font-semibold cursor-pointer transition-all whitespace-nowrap ${
                         tab === 'login'
                           ? 'bg-white text-[var(--ink)] shadow-xs'
                           : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
@@ -651,7 +789,7 @@ export function AuthView({
                       role="tab"
                       aria-selected={tab === 'register'}
                       onClick={() => switchAuthTab('register')}
-                      className={`h-10 rounded-lg text-sm font-semibold cursor-pointer transition-all ${
+                      className={`h-10 rounded-lg text-sm font-semibold cursor-pointer transition-all whitespace-nowrap ${
                         tab === 'register'
                           ? 'bg-white text-[var(--ink)] shadow-xs'
                           : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
@@ -717,7 +855,7 @@ export function AuthView({
                         }
                         className="glar-btn glar-btn-primary w-full h-11 text-sm"
                       >
-                        Accéder à GLAR Portail
+                        Accéder à BM+
                       </button>
                     )}
                   </div>
@@ -887,7 +1025,7 @@ export function AuthView({
                         className="mt-0.5 h-4 w-4 accent-[var(--brand)]"
                       />
                       <span>
-                        Préparer mon espace GLAR Portail avec le programme L3 GLAR (vous pourrez aussi créer votre propre Portail).
+                        Précharger un portail modèle L3 GLAR (vous pourrez créer vos propres portails pour toute autre filière).
                       </span>
                     </label>
 
@@ -1077,7 +1215,7 @@ export function AuthView({
             )}
           </div>
 
-          {/* Colonne latérale basse : Dédicace verrouillée & Installation PWA */}
+          {/* Colonne latérale basse : Dédicace verrouillée & Installation PWA (masquée si déjà installée) */}
           <div className="space-y-5">
             <section
               aria-label="Dédicace"
@@ -1085,7 +1223,7 @@ export function AuthView({
                 shaking ? 'glar-shake' : ''
               }`}
             >
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[var(--gold)] mb-3">
+              <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[var(--gold)] mb-3">
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Dédicace privée</span>
               </div>
@@ -1159,6 +1297,7 @@ export function AuthView({
                     <img
                       src={dedicationData.photo || '/api/dedication/photo'}
                       alt={dedicationData.nom || 'Dédicace'}
+                      referrerPolicy="no-referrer"
                       className="h-full w-full object-cover object-[center_22%]"
                     />
                   </div>
@@ -1181,31 +1320,37 @@ export function AuthView({
               )}
             </section>
 
-            {/* Carte d'installation PWA */}
-            <div className="glar-card p-5 space-y-3">
-              <div className="flex items-center gap-3">
-                <img
-                  src="/pwa-192x192.png"
-                  alt="Icône GLAR Portail"
-                  className="h-11 w-11 rounded-xl border border-[var(--line)]"
-                />
-                <div>
-                  <h3 className="font-display text-base font-bold text-[var(--ink)]">
-                    Application PWA installable
-                  </h3>
-                  <p className="text-xs text-[var(--ink-soft)]">
-                    Accédez à vos portails et cours depuis votre mobile ou ordinateur, même hors ligne.
-                  </p>
+            {/* Carte d'installation PWA BM+ : masquée dès que l'application est installée */}
+            {!pwaInstalled && (
+              <div className="glar-card p-5 space-y-3.5">
+                <div className="flex items-center gap-3.5">
+                  <img
+                    src="/pwa-192x192.png"
+                    alt="Icône BM+"
+                    referrerPolicy="no-referrer"
+                    className="h-12 w-12 rounded-xl border border-[#ecc04c]/40 shadow-xs shrink-0"
+                  />
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[var(--ink)]">
+                      Application BM+ installable
+                    </h3>
+                    <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
+                      Installez BM+ sur votre téléphone ou ordinateur pour accéder à vos cours même hors ligne.
+                    </p>
+                  </div>
                 </div>
+                <PWAInstallButton />
               </div>
-              <PWAInstallButton />
-            </div>
+            )}
           </div>
         </motion.div>
 
-        <p className="mt-10 text-xs text-[var(--mute)] text-center">
-          &copy; {new Date().getFullYear()} GLAR Portail · Espace de révision L1–M2 &amp; Portails personnalisés
-        </p>
+        <footer className="mx-auto max-w-[1060px] mt-14 pt-6 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--mute)]">
+          <BmPlusLogo size="sm" tone="dark" />
+          <p>
+            &copy; {new Date().getFullYear()} BM+ · Espace de révision multi-filières (L1–M2) &amp; Portails sur mesure
+          </p>
+        </footer>
       </main>
     </div>
   );

@@ -6,6 +6,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
   const { isInstalled, isIOS, promptInstall } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
+  // Masquer complètement le bouton dès que l'application est installée sur l'appareil
   if (isInstalled) return null;
 
   const handleClick = async () => {
@@ -29,7 +30,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
             ? 'glar-btn glar-btn-outline glar-btn-sm shrink-0'
             : 'glar-btn glar-btn-outline w-full'
         }
-        title="Installer GLAR Portail sur cet appareil"
+        title="Installer BM+ sur cet appareil"
       >
         <Download className="h-4 w-4 text-[var(--brand)] shrink-0" />
         <span className={compact ? 'hidden sm:inline' : ''}>Installer l&apos;application</span>
@@ -52,12 +53,12 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
               <div className="flex items-center gap-3">
                 <img
                   src="/pwa-192x192.png"
-                  alt="GLAR Portail"
+                  alt="BM+"
                   className="h-11 w-11 rounded-xl border border-[var(--line)]"
                 />
                 <div>
                   <h3 id="pwa-install-title" className="font-display text-base font-bold text-[var(--ink)]">
-                    Installer GLAR Portail
+                    Installer BM+
                   </h3>
                   <p className="text-xs text-[var(--ink-soft)]">Accès direct depuis votre écran d’accueil</p>
                 </div>

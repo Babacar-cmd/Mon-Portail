@@ -22,10 +22,10 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          name: 'GLAR Portail',
-          short_name: 'GLAR Portail',
+          name: 'BM+',
+          short_name: 'BM+',
           description:
-            'Espace de révision de la L1 au Master 2 et portails personnalisés : programme, cours, vidéos, notes et soutenance.',
+            'BM+ — Plateforme de révision multi-filières (L1 à M2) et portails sur mesure : cours, vidéos, notes et soutenance.',
           lang: 'fr',
           dir: 'ltr',
           start_url: '/',

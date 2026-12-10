@@ -1,14 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="glarBg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0a2f2b" />
-      <stop offset="100%" stop-color="#0d5c4b" />
+    <linearGradient id="bmBg" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#051b18" />
+      <stop offset="55%" stop-color="#0a3b33" />
+      <stop offset="100%" stop-color="#0e6855" />
+    </linearGradient>
+    <linearGradient id="bmGold" x1="350" y1="150" x2="440" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f7d774" />
+      <stop offset="100%" stop-color="#df9e0f" />
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#glarBg)" />
-  <circle cx="256" cy="256" r="204" stroke="#f1bf4a" stroke-width="10" stroke-opacity="0.85" />
-  <text x="256" y="294" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-weight="800" font-size="188" letter-spacing="-8">L3</text>
-  <rect x="112" y="376" width="96" height="16" rx="4" fill="#1b8a5a" />
-  <rect x="208" y="376" width="96" height="16" rx="4" fill="#e0a010" />
-  <rect x="304" y="376" width="96" height="16" rx="4" fill="#c4402f" />
+  <rect width="512" height="512" rx="116" fill="url(#bmBg)" />
+  <rect x="22" y="22" width="468" height="468" rx="96" stroke="#ecc04c" stroke-width="5" stroke-opacity="0.55" />
+  <!-- Monogramme B -->
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M84 170H154C183 170 202 187 202 213C202 232 190 247 171 252C194 257 208 275 208 299C208 328 187 346 156 346H84V170ZM118 200V242H149C163 242 171 234 171 221C171 208 163 200 149 200H118ZM118 270V316H153C167 316 176 307 176 293C176 279 167 270 153 270H118Z"
+    fill="#ffffff"
+  />
+  <!-- Monogramme M -->
+  <path
+    d="M226 346V170H262L300 250L338 170H374V346H341V234L308 304H292L259 234V346H226Z"
+    fill="#ffffff"
+  />
+  <!-- Signe + en or bruni -->
+  <rect x="378" y="182" width="76" height="24" rx="8" fill="url(#bmGold)" />
+  <rect x="404" y="156" width="24" height="76" rx="8" fill="url(#bmGold)" />
+  <!-- Barre tricolore signature -->
+  <rect x="116" y="388" width="90" height="12" rx="4" fill="#198754" />
+  <rect x="211" y="388" width="90" height="12" rx="4" fill="#ecc04c" />
+  <rect x="306" y="388" width="90" height="12" rx="4" fill="#c4402f" />
 </svg>

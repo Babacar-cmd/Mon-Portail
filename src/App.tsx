@@ -51,10 +51,12 @@ export function App() {
     return (
       <div className="min-h-screen grid place-items-center bg-[var(--paper)] text-[var(--ink)]">
         <div className="flex flex-col items-center gap-3">
-          <div className="grid place-items-center h-12 w-12 rounded-xl bg-[var(--brand)] text-white font-display font-extrabold text-lg">
-            L3
-          </div>
-          <p className="text-sm font-medium text-[var(--ink-soft)]">Chargement de GLAR Portail…</p>
+          <img
+            src="/pwa-192x192.png"
+            alt="BM+"
+            className="h-14 w-14 rounded-2xl border border-[#ecc04c]/40 shadow-md"
+          />
+          <p className="text-sm font-medium text-[var(--ink-soft)]">Chargement de BM+…</p>
         </div>
       </div>
     );
