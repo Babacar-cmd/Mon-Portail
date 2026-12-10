@@ -1,5 +1,18 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { Pencil, Play, Pause, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import {
+  CalendarClock,
+  CheckSquare,
+  HelpCircle,
+  ListOrdered,
+  Pencil,
+  Play,
+  Pause,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Timer,
+  Trash2,
+} from 'lucide-react';
 import { useSoutenanceController } from '../../controllers/useSoutenanceController';
 import type { SoutenanceQuestionItem } from '../../models/types';
 import { Modal } from '../components/Modal';
@@ -212,16 +225,7 @@ export function SoutenanceView({
       </div>
 
       {/* Bannière compte à rebours */}
-      <section className="glar-hero-surface relative overflow-hidden rounded-2xl text-white px-6 py-7 sm:px-8 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] items-center gap-6 shadow-xl">
-        <div
-          className="absolute inset-x-0 top-0 h-1.5"
-          style={{
-            background:
-              'linear-gradient(90deg, var(--vert) 0 33.33%, var(--ambre) 33.33% 66.66%, var(--rouge) 66.66% 100%)',
-          }}
-          aria-hidden="true"
-        />
-
+      <section className="glar-hero-surface bm-hero-panel text-white px-6 py-7 sm:px-8 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] items-center gap-6">
         <div>
           <p className="text-sm font-semibold text-[#9fc4bb] break-words">
             {infos?.titre || 'Sujet de mémoire à renseigner'}
@@ -233,7 +237,7 @@ export function SoutenanceView({
         </div>
 
         {targetMs && targetMs > nowMs && (
-          <dl className="flex gap-2.5 sm:gap-3 m-0">
+          <dl className="grid grid-cols-4 gap-2 sm:flex sm:gap-3 m-0 w-full md:w-auto">
             {[
               { label: 'Jours', val: cDays },
               { label: 'Heures', val: cHours },
@@ -242,12 +246,12 @@ export function SoutenanceView({
             ].map((u) => (
               <div
                 key={u.label}
-                className="w-16 sm:w-20 rounded-xl border border-white/20 bg-white/10 py-2.5 px-2 text-center"
+                className="sm:w-20 rounded-xl border border-[#ecc04c]/30 bg-[#051b18]/75 py-2.5 px-1.5 sm:px-2 text-center shadow-inner"
               >
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#9fc4bb]">
+                <dt className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#9fc4bb]">
                   {u.label}
                 </dt>
-                <dd className="mt-0.5 font-display text-2xl font-bold leading-none tabular-nums">
+                <dd className="mt-0.5 font-display text-xl sm:text-2xl font-bold leading-none text-white tabular-nums">
                   {String(u.val).padStart(2, '0')}
                 </dd>
               </div>
@@ -256,22 +260,22 @@ export function SoutenanceView({
         )}
 
         {(infos?.lieu || infos?.jury || infos?.duree_min) && (
-          <ul className="md:col-span-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-[#dcebe7] pt-2 border-t border-white/15">
+          <ul className="md:col-span-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-[#dcebe7] pt-3 border-t border-white/15">
             {infos.lieu && (
               <li>
-                <span className="font-semibold text-[#9fc4bb] mr-1.5">Lieu :</span>
+                <span className="font-semibold text-[var(--gold)] mr-1.5">Lieu :</span>
                 {infos.lieu}
               </li>
             )}
             {infos.jury && (
               <li>
-                <span className="font-semibold text-[#9fc4bb] mr-1.5">Jury :</span>
+                <span className="font-semibold text-[var(--gold)] mr-1.5">Jury :</span>
                 {infos.jury}
               </li>
             )}
             {infos.duree_min && (
               <li className="tabular-nums">
-                <span className="font-semibold text-[#9fc4bb] mr-1.5">Durée prévue :</span>
+                <span className="font-semibold text-[var(--gold)] mr-1.5">Durée prévue :</span>
                 {infos.duree_min} min
               </li>
             )}
@@ -280,8 +284,11 @@ export function SoutenanceView({
       </section>
 
       {/* Informations de soutenance */}
-      <section className="glar-card overflow-hidden">
-        <div className="px-6 py-4 border-b border-[var(--line)]">
+      <section className="bm-section-card">
+        <div className="flex items-center gap-3 px-6 py-4 border-b border-[var(--line)]">
+          <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+            <CalendarClock className="h-4 w-4" />
+          </span>
           <h2 className="font-display text-xl font-bold text-[var(--ink)]">Informations de la soutenance</h2>
         </div>
         <form onSubmit={handleSaveInfos} className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -369,9 +376,14 @@ export function SoutenanceView({
 
       {/* Plan de l'exposé & Chronomètre */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <section className="glar-card overflow-hidden">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
-            <h2 className="font-display text-xl font-bold text-[var(--ink)]">Plan de l&apos;exposé</h2>
+        <section className="bm-section-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
+            <div className="flex items-center gap-3">
+              <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+                <ListOrdered className="h-4 w-4" />
+              </span>
+              <h2 className="font-display text-xl font-bold text-[var(--ink)]">Plan de l&apos;exposé</h2>
+            </div>
             <span className="text-sm text-[var(--ink-soft)] tabular-nums">
               {planTotalMin} min{targetMin > 0 ? ` / ${targetMin} min` : ''}
             </span>
@@ -405,7 +417,7 @@ export function SoutenanceView({
             )}
 
             {plan.length === 0 ? (
-              <div className="rounded-2xl border-2 border-dashed border-[#c3cfcc] p-6 text-center space-y-3">
+              <div className="bm-dropzone p-6 text-center space-y-3">
                 <p className="text-sm text-[var(--ink-soft)]">
                   Découpez votre présentation en étapes minutées.
                 </p>
@@ -485,17 +497,30 @@ export function SoutenanceView({
         </section>
 
         {/* Chronomètre de répétition */}
-        <section className="glar-card overflow-hidden">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
-            <h2 className="font-display text-xl font-bold text-[var(--ink)]">Répétition chronométrée</h2>
+        <section className="bm-section-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
+            <div className="flex items-center gap-3">
+              <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+                <Timer className="h-4 w-4" />
+              </span>
+              <h2 className="font-display text-xl font-bold text-[var(--ink)]">Répétition chronométrée</h2>
+            </div>
             {targetMin > 0 && (
               <span className="text-sm text-[var(--ink-soft)] tabular-nums">Objectif : {targetMin} min</span>
             )}
           </div>
 
           <div className="p-6 space-y-4">
-            <div className="font-display font-extrabold text-5xl sm:text-6xl leading-none tracking-tight text-[var(--ink)] tabular-nums">
-              {formatChrono(elapsedSec)}
+            <div className="bm-chrono-bezel px-4 sm:px-5 py-4 sm:py-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="font-mono-num font-bold text-3xl sm:text-5xl leading-none tracking-tight text-[var(--gold)] tabular-nums">
+                {formatChrono(elapsedSec)}
+              </div>
+              <div className="text-right text-xs text-[#9fc4bb] tabular-nums">
+                <span className="block font-semibold text-white">
+                  {running ? 'En cours' : elapsedSec > 0 ? 'En pause' : 'Prêt'}
+                </span>
+                {targetMin > 0 && <span>Cible {targetMin}:00</span>}
+              </div>
             </div>
 
             {chronoTargetSec > 0 && (
@@ -568,11 +593,14 @@ export function SoutenanceView({
       </div>
 
       {/* Questions du jury */}
-      <section className="glar-card overflow-hidden">
+      <section className="bm-section-card">
         <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
-          <div className="flex items-baseline gap-3">
+          <div className="flex items-center gap-3">
+            <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+              <HelpCircle className="h-4 w-4" />
+            </span>
             <h2 className="font-display text-xl font-bold text-[var(--ink)]">Questions probables du jury</h2>
-            <span className="text-sm text-[var(--ink-soft)] tabular-nums">{questions.length}</span>
+            <span className="text-sm text-[var(--ink-soft)] tabular-nums">· {questions.length}</span>
           </div>
 
           {questions.length > 0 && (
@@ -674,7 +702,7 @@ export function SoutenanceView({
 
           <form
             onSubmit={handleAddQuestion}
-            className="rounded-xl border-2 border-dashed border-[#c3cfcc] bg-[var(--paper)]/40 p-4 space-y-3"
+            className="bm-dropzone p-4 space-y-3"
           >
             <p className="font-semibold text-[var(--ink)]">Ajouter une question</p>
             <div className="space-y-1.5">
@@ -716,9 +744,14 @@ export function SoutenanceView({
       </section>
 
       {/* Checklist avant le jour J */}
-      <section className="glar-card overflow-hidden">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">Liste de préparation</h2>
+      <section className="bm-section-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
+          <div className="flex items-center gap-3">
+            <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+              <CheckSquare className="h-4 w-4" />
+            </span>
+            <h2 className="font-display text-xl font-bold text-[var(--ink)]">Liste de préparation</h2>
+          </div>
           <span className="text-sm text-[var(--ink-soft)] tabular-nums">
             {tachesDone} / {taches.length} ({tachesPct} %)
           </span>
@@ -735,7 +768,7 @@ export function SoutenanceView({
           )}
 
           {taches.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-[#c3cfcc] p-6 text-center space-y-3">
+            <div className="bm-dropzone p-6 text-center space-y-3">
               <p className="text-sm text-[var(--ink-soft)]">
                 Votre liste de contrôle est vide.
               </p>

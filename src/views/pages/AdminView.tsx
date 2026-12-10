@@ -86,30 +86,39 @@ export function AdminView({
   };
 
   return (
-    <div className="mx-auto max-w-[1180px] px-4 sm:px-6 py-8 pb-16 space-y-7">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--brand)] mb-1">
-            <ShieldCheck className="h-4 w-4" />
-            <span>Supervision Administrateur</span>
+    <div className="mx-auto max-w-[1180px] px-4 sm:px-6 py-6 sm:py-8 pb-12 sm:pb-16 space-y-7">
+      <section className="glar-hero-surface bm-hero-panel text-white p-5 sm:p-8 flex flex-wrap items-center justify-between gap-5 sm:gap-6">
+        <div className="flex items-start gap-3.5 sm:gap-4 max-w-[62ch]">
+          <span className="bm-pillar-crest grid h-11 w-11 sm:h-12 sm:w-12 shrink-0 place-items-center rounded-xl text-[var(--gold)]">
+            <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6" />
+          </span>
+          <div>
+            <span className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--gold)]">
+              Supervision Administrateur
+            </span>
+            <h1 className="mt-0.5 font-display text-2xl sm:text-4xl font-bold tracking-tight text-white">
+              Administration &amp; Supervision
+            </h1>
+            <p className="mt-1.5 text-sm text-[#cde2dc] leading-relaxed">
+              Supervisez les comptes créés, vérifiez les adresses e-mail, inspectez les portails de chaque étudiant et modérez les contenus.
+            </p>
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[var(--ink)]">
-            Administration &amp; Supervision
-          </h1>
-          <p className="mt-1 text-[var(--ink-soft)] max-w-[60ch]">
-            Supervisez les comptes créés, vérifiez les adresses e-mail, inspectez les portails de chaque étudiant et modérez les contenus.
-          </p>
         </div>
 
-        <button type="button" onClick={reload} disabled={loading} className="glar-btn glar-btn-outline">
+        <button
+          type="button"
+          onClick={reload}
+          disabled={loading}
+          className="glar-btn bg-[#ecc04c] text-[#051b18] hover:bg-[#f2ce6d] font-bold shadow-md w-full sm:w-auto shrink-0"
+        >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Actualiser
         </button>
-      </div>
+      </section>
 
       {/* Statistiques globales */}
       {totals && (
-        <section className="grid grid-cols-3 sm:grid-cols-5 xl:grid-cols-9 gap-3">
+        <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9 gap-2.5 sm:gap-3">
           {[
             { label: 'Comptes', val: totals.totalUsers },
             { label: 'Actifs', val: totals.activeUsers },
@@ -121,8 +130,8 @@ export function AdminView({
             { label: 'Notes', val: totals.notes },
             { label: 'Soutenances', val: totals.soutenances },
           ].map((kpi) => (
-            <div key={kpi.label} className="glar-card p-4">
-              <div className="font-display text-2xl font-bold leading-none text-[var(--ink)] tabular-nums">
+            <div key={kpi.label} className="bm-kpi-tile p-3.5 sm:p-4">
+              <div className="font-display text-xl sm:text-2xl font-bold leading-none text-[var(--ink)] tabular-nums">
                 {kpi.val}
               </div>
               <div className="mt-1.5 text-xs font-semibold text-[var(--mute)]">{kpi.label}</div>
@@ -158,9 +167,9 @@ export function AdminView({
       )}
 
       {/* Répertoire des comptes utilisateurs */}
-      <section className="glar-card overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-[var(--line)]">
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">
+      <section className="bm-section-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[var(--line)]">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink)]">
             Comptes supervisés ({users.length})
           </h2>
 
@@ -176,7 +185,81 @@ export function AdminView({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Cartes mobiles (< md) pour éviter tout défilement horizontal du tableau */}
+        <div className="md:hidden divide-y divide-[var(--line-soft)]">
+          {users.length === 0 ? (
+            <div className="p-8 text-center text-sm text-[var(--mute)]">
+              Aucun compte ne correspond à votre recherche.
+            </div>
+          ) : (
+            users.map((u) => {
+              const isSelected = selectedUserId === u.id;
+              const isSelf = u.id === currentUser.id;
+              return (
+                <div
+                  key={u.id}
+                  className={`p-4 space-y-3 ${isSelected ? 'bg-[var(--brand-tint)]/35' : ''}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[var(--ink)] break-words">
+                        {u.username}
+                        {isSelf && (
+                          <span className="ml-1.5 text-xs font-normal text-[var(--brand)]">(vous)</span>
+                        )}
+                      </div>
+                      <div className="text-xs text-[var(--ink-soft)] truncate mt-0.5">
+                        {u.email || 'Aucun e-mail'}
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                        u.is_active
+                          ? 'bg-[var(--vert-tint)] text-[var(--vert-ink)]'
+                          : 'bg-[var(--rouge-tint)] text-[var(--rouge-ink)]'
+                      }`}
+                    >
+                      {u.role === 'admin' ? 'Admin' : 'Étudiant'} · {u.is_active ? 'Actif' : 'Suspendu'}
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <TricolorBar tally={u.stats.tally} />
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-soft)] tabular-nums">
+                      <span>
+                        {u.stats.portails} portail{u.stats.portails > 1 ? 's' : ''} · {u.stats.matieres} mat · {u.stats.documents} doc
+                      </span>
+                      <span>{u.stats.tally.v} révisée(s)</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <span className="text-[11px] text-[var(--mute)] tabular-nums">
+                      {u.last_login_at
+                        ? new Date(u.last_login_at).toLocaleDateString('fr-FR')
+                        : 'Jamais connecté'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInspectTab('programme');
+                        inspectUser(u.id);
+                      }}
+                      className={`glar-btn glar-btn-sm ${
+                        isSelected ? 'glar-btn-primary' : 'glar-btn-outline'
+                      }`}
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Inspecter
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-[var(--line)] bg-[var(--paper)]/70 text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">
@@ -294,16 +377,16 @@ export function AdminView({
 
       {/* Inspecteur détaillé de l'espace isolé d'un utilisateur */}
       {selectedUserId && (
-        <section className="glar-card overflow-hidden">
+        <section className="bm-section-card">
           {inspectLoading || !inspected ? (
             <div className="p-8 text-center text-sm text-[var(--ink-soft)]">
               Chargement de l&apos;espace utilisateur…
             </div>
           ) : (
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5 border-b border-[var(--line)] bg-[var(--paper)]/50">
+              <div className="flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 py-4 sm:py-5 border-b border-[var(--line)] bg-[var(--paper)]/50">
                 <div>
-                  <h2 className="font-display text-2xl font-bold text-[var(--ink)]">
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-[var(--ink)]">
                     Espace de {inspected.user.username}
                   </h2>
                   <p className="text-xs text-[var(--ink-soft)] mt-0.5 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -440,7 +523,7 @@ export function AdminView({
               </div>
 
               {/* Onglets de l'inspecteur */}
-              <div className="flex flex-wrap gap-1 px-6 py-3 border-b border-[var(--line)] bg-white">
+              <div className="flex overflow-x-auto flex-nowrap sm:flex-wrap gap-1 px-4 sm:px-6 py-3 border-b border-[var(--line)] bg-white">
                 {(
                   [
                     { id: 'portails', label: `Portails (${inspected.portails?.length || 0})` },
@@ -455,7 +538,7 @@ export function AdminView({
                     key={t.id}
                     type="button"
                     onClick={() => setInspectTab(t.id)}
-                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold cursor-pointer transition-colors ${
+                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                       inspectTab === t.id
                         ? 'bg-[var(--brand-tint)] text-[var(--brand)]'
                         : 'text-[var(--ink-soft)] hover:bg-[var(--line-soft)]'
@@ -466,7 +549,7 @@ export function AdminView({
                 ))}
               </div>
 
-              <div className="p-6">
+              <div className="p-4 sm:p-6">
                 {inspectTab === 'portails' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {(inspected.portails || []).map((p) => (
@@ -668,9 +751,9 @@ export function AdminView({
                     ) : (
                       <ul className="divide-y divide-[var(--line-soft)]">
                         {inspected.videos.map((v) => (
-                          <li key={v.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
-                            <div>
-                              <span className="font-semibold text-[var(--ink)]">{v.titre}</span>
+                          <li key={v.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-2.5 first:pt-0">
+                            <div className="min-w-0">
+                              <span className="font-semibold text-[var(--ink)] break-words">{v.titre}</span>
                               <span className="block text-xs text-[var(--mute)] font-mono-num">
                                 YouTube ID : {v.youtube_id} {v.matiere_id ? `· Matière #${v.matiere_id}` : '· Motivation'}
                               </span>
@@ -678,7 +761,7 @@ export function AdminView({
                             <button
                               type="button"
                               onClick={() => deleteContent(inspected.user.id, 'video', v.id)}
-                              className="glar-btn glar-btn-danger glar-btn-sm"
+                              className="glar-btn glar-btn-danger glar-btn-sm w-full sm:w-auto shrink-0"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               Supprimer

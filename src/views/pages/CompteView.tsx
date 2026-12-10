@@ -8,6 +8,7 @@ import {
   Plus,
   ShieldCheck,
   Trash2,
+  User as UserIcon,
 } from 'lucide-react';
 import { useCompteController } from '../../controllers/useCompteController';
 import { api } from '../../models/apiClient';
@@ -109,34 +110,64 @@ export function CompteView({
   };
 
   return (
-    <div className="mx-auto max-w-[920px] px-4 sm:px-6 py-8 pb-16 space-y-6">
-      <div>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[var(--ink)]">
-          Mon compte
-        </h1>
-        <p className="mt-1.5 text-[var(--ink-soft)]">
-          Connecté en tant que <strong className="text-[var(--ink)]">{user.username}</strong>{' '}
-          ({user.role === 'admin' ? 'Administrateur' : 'Étudiant'}).
-        </p>
-      </div>
+    <div className="mx-auto max-w-[920px] px-4 sm:px-6 py-6 sm:py-8 pb-12 sm:pb-16 space-y-6">
+      <section className="glar-hero-surface bm-hero-panel text-white p-5 sm:p-8 flex flex-wrap items-center justify-between gap-5 sm:gap-6">
+        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+          <span className="bm-pillar-crest grid h-12 w-12 sm:h-14 sm:w-14 shrink-0 place-items-center rounded-2xl text-[var(--gold)]">
+            <UserIcon className="h-6 w-6 sm:h-7 sm:w-7" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-white">
+              Mon compte
+            </h1>
+            <p className="mt-1 text-sm text-[#cde2dc] break-words">
+              Connecté en tant que <strong className="text-white">{user.username}</strong> ·{' '}
+              <span className="text-[var(--gold)] font-semibold">
+                {user.role === 'admin' ? 'Administrateur' : 'Étudiant'}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-6 tabular-nums pt-3 sm:pt-0 border-t sm:border-t-0 sm:border-l border-white/15 sm:pl-6">
+          <div>
+            <div className="font-display text-2xl font-bold leading-none text-[var(--gold)]">
+              {portails.length}
+            </div>
+            <div className="mt-1 text-[11px] uppercase tracking-wider text-[#9fc4bb] font-semibold">
+              Portail{portails.length > 1 ? 's' : ''}
+            </div>
+          </div>
+          <div>
+            <div className="font-display text-sm font-bold leading-none text-white">
+              {user.email_verified ? 'E-mail vérifié' : 'À vérifier'}
+            </div>
+            <div className="mt-1 text-[11px] uppercase tracking-wider text-[#9fc4bb] font-semibold">
+              Statut
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Mes Portails */}
-      <section className="glar-card overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-[var(--line)]">
-          <div className="flex items-center gap-2.5">
-            <Layers className="h-5 w-5 text-[var(--brand)]" />
-            <h2 className="font-display text-xl font-bold text-[var(--ink)]">
+      <section className="bm-section-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[var(--line)]">
+          <div className="flex items-center gap-3">
+            <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+              <Layers className="h-4 w-4" />
+            </span>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink)]">
               Mes Portails ({portails.length})
             </h2>
           </div>
 
-          <button type="button" onClick={onOpenCreatePortail} className="glar-btn glar-btn-primary glar-btn-sm">
+          <button type="button" onClick={onOpenCreatePortail} className="glar-btn glar-btn-primary glar-btn-sm w-full sm:w-auto">
             <Plus className="h-4 w-4" />
             Créer mon propre Portail
           </button>
         </div>
 
-        <div className="p-6 space-y-3">
+        <div className="p-4 sm:p-6 space-y-3">
           <p className="text-sm text-[var(--ink-soft)]">
             En plus de <strong className="text-[var(--ink)]">GLAR Portail</strong>, créez et gérez vos propres portails pour organiser d&apos;autres formations, concours ou projets.
           </p>
@@ -147,7 +178,7 @@ export function CompteView({
               return (
                 <div
                   key={p.id}
-                  className={`flex flex-wrap items-center justify-between gap-3 p-4 ${
+                  className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 ${
                     isActive ? 'bg-[var(--brand-tint)]/35' : ''
                   }`}
                 >
@@ -161,7 +192,7 @@ export function CompteView({
                     </span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display font-bold text-[var(--ink)] truncate">{p.nom}</span>
+                        <span className="font-display font-bold text-[var(--ink)] break-words">{p.nom}</span>
                         {p.is_default && (
                           <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--brand)]">
                             Principal
@@ -179,7 +210,7 @@ export function CompteView({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
                     {!isActive && (
                       <button
                         type="button"
@@ -224,13 +255,15 @@ export function CompteView({
       </section>
 
       {/* Adresse e-mail & vérification */}
-      <section className="glar-card overflow-hidden">
-        <div className="flex items-center gap-2.5 px-6 py-4 border-b border-[var(--line)]">
-          <Mail className="h-5 w-5 text-[var(--brand)]" />
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">Adresse e-mail vérifiée</h2>
+      <section className="bm-section-card">
+        <div className="flex items-center gap-3 px-4 sm:px-6 py-4 border-b border-[var(--line)]">
+          <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+            <Mail className="h-4 w-4" />
+          </span>
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink)]">Adresse e-mail vérifiée</h2>
         </div>
 
-        <div className="p-6 space-y-4">
+        <div className="p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-[var(--ink-soft)]">Adresse actuelle :</span>
             <strong className="text-[var(--ink)]">{user.email || 'Aucune adresse associée'}</strong>
@@ -342,13 +375,15 @@ export function CompteView({
       </section>
 
       {/* Mot de passe */}
-      <section className="glar-card overflow-hidden">
-        <div className="flex items-center gap-2.5 px-6 py-4 border-b border-[var(--line)]">
-          <KeyRound className="h-5 w-5 text-[var(--brand)]" />
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">Changer de mot de passe</h2>
+      <section className="bm-section-card">
+        <div className="flex items-center gap-3 px-4 sm:px-6 py-4 border-b border-[var(--line)]">
+          <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+            <KeyRound className="h-4 w-4" />
+          </span>
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink)]">Changer de mot de passe</h2>
         </div>
 
-        <form onSubmit={handlePasswordSubmit} className="p-6 max-w-md space-y-4">
+        <form onSubmit={handlePasswordSubmit} className="p-4 sm:p-6 max-w-md space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="acc-current-pwd" className="block text-sm font-semibold">
               Mot de passe actuel
@@ -408,13 +443,15 @@ export function CompteView({
       </section>
 
       {/* Code de récupération */}
-      <section className="glar-card overflow-hidden">
-        <div className="flex items-center gap-2.5 px-6 py-4 border-b border-[var(--line)]">
-          <ShieldCheck className="h-5 w-5 text-[var(--brand)]" />
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">Code de récupération</h2>
+      <section className="bm-section-card">
+        <div className="flex items-center gap-3 px-4 sm:px-6 py-4 border-b border-[var(--line)]">
+          <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+            <ShieldCheck className="h-4 w-4" />
+          </span>
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink)]">Code de récupération</h2>
         </div>
 
-        <div className="p-6 space-y-4">
+        <div className="p-4 sm:p-6 space-y-4">
           <p className="text-sm text-[var(--ink-soft)] max-w-[58ch]">
             {user.has_recovery_code
               ? 'Un code de récupération est déjà actif pour votre compte. Générer un nouveau code remplacera immédiatement l’ancien.'

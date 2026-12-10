@@ -1,9 +1,12 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
+  Flame,
+  GraduationCap,
   LogOut,
   Pencil,
   Plus,
@@ -14,6 +17,7 @@ import {
 import { motion } from 'motion/react';
 import type { ActiveView, ToastMessage } from '../controllers/useAppController';
 import type { Portail, User } from '../models/types';
+import { BmPlusLogo } from './components/BmPlusLogo';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { portailThemeGradient } from './components/PortailModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -66,11 +70,19 @@ export function AppLayout({
     };
   }, [switcherOpen]);
 
-  const navItems: Array<{ id: ActiveView; label: string; adminOnly?: boolean }> = [
-    { id: 'programme', label: 'Mon programme' },
-    { id: 'motivation', label: 'Motivation' },
-    { id: 'soutenance', label: 'Soutenance' },
-    ...(user.role === 'admin' ? [{ id: 'admin' as ActiveView, label: 'Administration', adminOnly: true }] : []),
+  const navItems: Array<{
+    id: ActiveView;
+    label: string;
+    mobileLabel: string;
+    icon: typeof BookOpen;
+    adminOnly?: boolean;
+  }> = [
+    { id: 'programme', label: 'Mon programme', mobileLabel: 'Programme', icon: BookOpen },
+    { id: 'motivation', label: 'Motivation', mobileLabel: 'Motivation', icon: Flame },
+    { id: 'soutenance', label: 'Soutenance', mobileLabel: 'Soutenance', icon: GraduationCap },
+    ...(user.role === 'admin'
+      ? [{ id: 'admin' as ActiveView, label: 'Administration', mobileLabel: 'Admin', icon: ShieldCheck, adminOnly: true }]
+      : []),
   ];
 
   const isProgrammeActive = activeView === 'programme' || activeView === 'matiere';
@@ -79,7 +91,7 @@ export function AppLayout({
   const brandSubtitle = activePortail?.sous_titre || 'Génie Logiciel et Administration Réseaux';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
+    <div className="bm-workspace-surface min-h-screen flex flex-col text-[var(--ink)]">
       <div
         className="h-1 w-full"
         style={{
@@ -90,28 +102,32 @@ export function AppLayout({
       />
       <OfflineIndicator />
 
-      <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 gap-y-1 max-w-[1180px] px-4 sm:px-6 min-h-[66px] py-2 md:py-0">
-          {/* Zone 1 : Marque & Sélecteur de Portail */}
-          <div ref={switcherRef} className="relative flex items-center gap-2 shrink-0">
+      <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-white/92 backdrop-blur-md shadow-[0_8px_24px_-18px_rgba(5,27,24,0.16)]">
+        <div className="mx-auto flex items-center justify-between gap-2 sm:gap-4 max-w-[1180px] px-3 sm:px-6 min-h-[58px] md:min-h-[68px]">
+          {/* Zone 1 : Emblème BM+ & Sélecteur de Portail */}
+          <div ref={switcherRef} className="relative flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => onNavigate('programme')}
-              className="flex items-center gap-3 text-left cursor-pointer group"
-              aria-label={`${brandTitle}, tableau de bord`}
+              className="flex items-center gap-2 sm:gap-2.5 text-left cursor-pointer group min-w-0"
+              aria-label={`BM+ · ${brandTitle}, tableau de bord`}
             >
+              <span className="hidden sm:inline-flex shrink-0">
+                <BmPlusLogo size="sm" tone="dark" />
+              </span>
+              <span className="hidden sm:block h-5 w-px bg-[var(--line)]" aria-hidden="true" />
               <span
                 className={`grid place-items-center h-9 w-9 rounded-[10px] bg-gradient-to-br ${portailThemeGradient(
                   activePortail?.theme_couleur
-                )} text-white font-display font-extrabold text-sm tracking-tight shadow-sm group-hover:scale-105 transition-transform`}
+                )} text-white font-display font-extrabold text-sm tracking-tight border border-[#ecc04c]/35 shadow-sm group-hover:scale-105 transition-transform shrink-0`}
               >
                 {badgeText}
               </span>
-              <span>
-                <span className="block font-display font-bold text-base leading-tight text-[var(--ink)] max-w-[175px] truncate">
+              <span className="min-w-0">
+                <span className="block font-display font-bold text-sm sm:text-base leading-tight text-[var(--ink)] max-w-[42vw] sm:max-w-[175px] truncate">
                   {brandTitle}
                 </span>
-                <span className="hidden lg:block text-[11px] text-[var(--mute)] leading-tight max-w-[220px] truncate">
+                <span className="hidden lg:block text-[11px] text-[var(--mute)] leading-tight max-w-[210px] truncate">
                   {brandSubtitle}
                 </span>
               </span>
@@ -124,7 +140,7 @@ export function AppLayout({
               aria-haspopup="menu"
               aria-label="Changer ou créer un Portail"
               title="Changer ou créer un Portail"
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper)]/70 px-2 py-1.5 text-xs font-semibold text-[var(--ink-soft)] hover:border-[#9bb0a9] hover:text-[var(--ink)] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper)]/70 px-2 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold text-[var(--ink-soft)] hover:border-[#9bb0a9] hover:text-[var(--ink)] cursor-pointer transition-colors shrink-0"
             >
               <span className="hidden sm:inline">Portails ({portails.length || 1})</span>
               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${switcherOpen ? 'rotate-180' : ''}`} />
@@ -134,7 +150,7 @@ export function AppLayout({
               <div
                 role="menu"
                 aria-label="Mes Portails"
-                className="absolute left-0 top-full mt-2 w-72 sm:w-80 rounded-2xl border border-[var(--line)] bg-white p-2 shadow-2xl z-50"
+                className="absolute left-0 top-full mt-2 w-[min(calc(100vw-1.5rem),20rem)] rounded-2xl border border-[var(--line)] bg-white p-2 shadow-2xl z-50"
               >
                 <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--mute)]">
                   Mes Portails
@@ -212,9 +228,9 @@ export function AppLayout({
             )}
           </div>
 
-          {/* Zone 2 : Navigation principale */}
+          {/* Zone 2 : Navigation principale (tablette md+ & desktop) */}
           <nav
-            className="order-3 md:order-2 flex basis-full md:basis-auto md:flex-1 items-center gap-1 pt-1 md:pt-0 md:ml-3 overflow-x-auto"
+            className="hidden md:flex flex-1 items-center gap-1 ml-2 lg:ml-3 overflow-x-auto"
             aria-label="Navigation principale"
           >
             {navItems.map((item) => {
@@ -226,7 +242,7 @@ export function AppLayout({
                   type="button"
                   onClick={() => onNavigate(item.id)}
                   aria-current={current ? 'page' : undefined}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold whitespace-nowrap cursor-pointer transition-all ${
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 lg:px-3.5 py-2 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                     current
                       ? 'bg-[var(--brand-tint)] text-[var(--brand)] shadow-[inset_0_0_0_1px_rgba(12,88,72,0.16)]'
                       : 'text-[var(--ink-soft)] hover:bg-[var(--line-soft)] hover:text-[var(--ink)]'
@@ -240,7 +256,7 @@ export function AppLayout({
           </nav>
 
           {/* Zone 3 : Compte, PWA & Déconnexion */}
-          <div className="order-2 md:order-3 flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PWAInstallButton compact />
 
             <button
@@ -249,14 +265,14 @@ export function AppLayout({
               aria-label="Mon compte"
               title="Mon compte"
               aria-current={activeView === 'compte' ? 'page' : undefined}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold cursor-pointer transition-colors ${
+              className={`hidden md:inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold cursor-pointer transition-colors ${
                 activeView === 'compte'
                   ? 'border-[var(--brand)] bg-[var(--brand-tint)] text-[var(--brand)]'
                   : 'border-[var(--line)] bg-[var(--card)] text-[var(--ink-soft)] hover:border-[#9bb0a9] hover:text-[var(--ink)]'
               }`}
             >
               <UserIcon className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline max-w-[9rem] truncate text-[var(--ink)]">
+              <span className="hidden lg:inline max-w-[9rem] truncate text-[var(--ink)]">
                 {user.username}
               </span>
             </button>
@@ -266,12 +282,21 @@ export function AppLayout({
               onClick={onLogout}
               className="glar-btn glar-btn-outline glar-btn-sm"
               title="Se déconnecter"
+              aria-label="Se déconnecter"
             >
-              <LogOut className="h-3.5 w-3.5 sm:hidden" />
+              <LogOut className="h-4 w-4 sm:hidden" />
               <span className="hidden sm:inline">Se déconnecter</span>
             </button>
           </div>
         </div>
+        <div
+          className="h-px w-full"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(236, 192, 76, 0.38) 50%, transparent 100%)',
+          }}
+          aria-hidden="true"
+        />
       </header>
 
       {toast && (
@@ -313,6 +338,72 @@ export function AppLayout({
       >
         {children}
       </motion.main>
+
+      <footer className="border-t border-[var(--line)] bg-white/60 backdrop-blur-xs pb-24 md:pb-5">
+        <div className="mx-auto max-w-[1180px] px-4 sm:px-6 pt-5 md:py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--mute)]">
+          <BmPlusLogo size="sm" tone="dark" />
+          <p>
+            &copy; {new Date().getFullYear()} BM+ · Espace de révision multi-filières &amp; Portails sur mesure
+          </p>
+        </div>
+      </footer>
+
+      {/* Barre de navigation mobile ergonomique (zone du pouce, < md) */}
+      <nav
+        aria-label="Navigation mobile"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--line)] bg-white/95 backdrop-blur-md shadow-[0_-6px_24px_-12px_rgba(5,27,24,0.18)]"
+        style={{ paddingBottom: 'max(0.35rem, env(safe-area-inset-bottom))' }}
+      >
+        <div
+          className={`grid ${
+            user.role === 'admin' ? 'grid-cols-5' : 'grid-cols-4'
+          } items-center px-1 pt-1`}
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const current =
+              item.id === 'programme' ? isProgrammeActive : activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigate(item.id)}
+                aria-current={current ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center min-h-[48px] px-1 py-1 rounded-xl text-[10px] font-semibold tracking-tight transition-colors cursor-pointer ${
+                  current ? 'text-[var(--brand)]' : 'text-[var(--mute)] hover:text-[var(--ink)]'
+                }`}
+              >
+                <span
+                  className={`grid place-items-center h-7 w-11 rounded-full transition-colors ${
+                    current ? 'bg-[var(--brand-tint)] text-[var(--brand)]' : ''
+                  }`}
+                >
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
+                <span className="mt-0.5 truncate max-w-full">{item.mobileLabel}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => onNavigate('compte')}
+            aria-current={activeView === 'compte' ? 'page' : undefined}
+            className={`flex flex-col items-center justify-center min-h-[48px] px-1 py-1 rounded-xl text-[10px] font-semibold tracking-tight transition-colors cursor-pointer ${
+              activeView === 'compte' ? 'text-[var(--brand)]' : 'text-[var(--mute)] hover:text-[var(--ink)]'
+            }`}
+          >
+            <span
+              className={`grid place-items-center h-7 w-11 rounded-full transition-colors ${
+                activeView === 'compte' ? 'bg-[var(--brand-tint)] text-[var(--brand)]' : ''
+              }`}
+            >
+              <UserIcon className="h-[18px] w-[18px]" />
+            </span>
+            <span className="mt-0.5 truncate max-w-full">Compte</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

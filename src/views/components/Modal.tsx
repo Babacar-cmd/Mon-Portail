@@ -27,7 +27,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1e24]/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#051b18]/65 p-3 sm:p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
@@ -35,15 +35,15 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'} rounded-2xl bg-[var(--card)] border border-[var(--line)] p-6 shadow-2xl max-h-[90vh] overflow-y-auto`}
+        className={`bm-section-card w-full ${wide ? 'max-w-2xl' : 'max-w-md'} p-4 sm:p-6 shadow-2xl max-h-[90dvh] overflow-y-auto`}
       >
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <h3 className="font-display text-xl font-bold tracking-tight text-[var(--ink)]">{title}</h3>
+        <div className="flex items-center justify-between gap-4 pb-3 mb-4 border-b border-[var(--line-soft)]">
+          <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[var(--ink)]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-lg p-1.5 text-[var(--mute)] hover:bg-[var(--line-soft)] hover:text-[var(--ink)] cursor-pointer"
+            className="grid place-items-center min-h-[36px] min-w-[36px] rounded-lg p-1.5 text-[var(--mute)] hover:bg-[var(--line-soft)] hover:text-[var(--ink)] cursor-pointer shrink-0"
           >
             <X className="h-4 w-4" />
           </button>

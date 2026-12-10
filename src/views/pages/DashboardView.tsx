@@ -157,13 +157,13 @@ export function DashboardView({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-2 w-full lg:w-auto">
           <button type="button" onClick={onOpenCreatePortail} className="glar-btn glar-btn-outline">
-            <Layers className="h-4 w-4" />
+            <Layers className="h-4 w-4 shrink-0" />
             Créer mon Portail
           </button>
           <button type="button" onClick={() => setShowAddSemestre(true)} className="glar-btn glar-btn-outline">
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 shrink-0" />
             Ajouter un semestre
           </button>
           <button
@@ -172,7 +172,7 @@ export function DashboardView({
             onClick={() => openAddUeModal()}
             className="glar-btn glar-btn-outline"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 shrink-0" />
             Ajouter une UE
           </button>
           <button
@@ -181,16 +181,20 @@ export function DashboardView({
             onClick={() => openAddMatModal()}
             className="glar-btn glar-btn-primary"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 shrink-0" />
             Ajouter une matière
           </button>
         </div>
       </div>
 
       {/* Résumé global architectural avec anneau de progression */}
-      <section className="glar-hero-surface text-white rounded-2xl p-6 sm:p-8 shadow-xl grid grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-6 md:gap-8">
+      <section className="glar-hero-surface bm-hero-panel text-white p-6 sm:p-8 grid grid-cols-1 md:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-6 md:gap-8">
         <div className="relative h-24 w-24 shrink-0 mx-auto md:mx-0">
-          <svg className="h-24 w-24 -rotate-90" viewBox="0 0 84 84" aria-hidden="true">
+          <svg
+            className="h-24 w-24 -rotate-90 drop-shadow-[0_0_12px_rgba(236,192,76,0.28)]"
+            viewBox="0 0 84 84"
+            aria-hidden="true"
+          >
             <circle
               cx="42"
               cy="42"
@@ -251,32 +255,34 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-5 sm:gap-7 tabular-nums pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-white/15 md:pl-8 text-center md:text-left">
+        <div className="grid grid-cols-3 gap-3 sm:gap-7 tabular-nums pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-white/15 md:pl-8 text-center md:text-left">
           <div>
-            <div className="font-display text-3xl font-bold leading-none text-[var(--gold)]">
+            <div className="font-display text-2xl sm:text-3xl font-bold leading-none text-[var(--gold)]">
               {data?.totals.semestres || 0}
             </div>
-            <div className="mt-1.5 text-xs uppercase tracking-wider text-[#9fc4bb] font-semibold">Semestres</div>
+            <div className="mt-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-[#9fc4bb] font-semibold">Semestres</div>
           </div>
           <div>
-            <div className="font-display text-3xl font-bold leading-none text-white">
+            <div className="font-display text-2xl sm:text-3xl font-bold leading-none text-white">
               {data?.totals.ues || 0}
             </div>
-            <div className="mt-1.5 text-xs uppercase tracking-wider text-[#9fc4bb] font-semibold">UE</div>
+            <div className="mt-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-[#9fc4bb] font-semibold">UE</div>
           </div>
           <div>
-            <div className="font-display text-3xl font-bold leading-none text-white">
+            <div className="font-display text-2xl sm:text-3xl font-bold leading-none text-white">
               {totalMatieres}
             </div>
-            <div className="mt-1.5 text-xs uppercase tracking-wider text-[#9fc4bb] font-semibold">Matières</div>
+            <div className="mt-1.5 text-[11px] sm:text-xs uppercase tracking-wider text-[#9fc4bb] font-semibold">Matières</div>
           </div>
         </div>
       </section>
 
       {/* Liste des semestres */}
       {semestres.length === 0 ? (
-        <section className="mt-8 rounded-2xl border-2 border-dashed border-[#c3cfcc] bg-white/70 px-6 py-12 text-center">
-          <BookOpen className="h-9 w-9 mx-auto text-[var(--brand)] mb-3" />
+        <section className="bm-dropzone mt-8 px-6 py-12 text-center">
+          <span className="bm-pillar-crest mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl text-[var(--gold)]">
+            <BookOpen className="h-6 w-6" />
+          </span>
           <h2 className="font-display text-xl font-bold text-[var(--ink)]">
             Aucun semestre dans {activePortail?.nom || 'ce portail'}
           </h2>
@@ -306,21 +312,26 @@ export function DashboardView({
           </div>
         </section>
       ) : (
-        <div className="space-y-11 mt-10">
-          {semestres.map((sem) => {
+        <div className="space-y-12 mt-10">
+          {semestres.map((sem, semIndex) => {
             const semTotal = sem.tally.v + sem.tally.e + sem.tally.a;
             const semPct = semTotal > 0 ? Math.round((sem.tally.v / semTotal) * 100) : 0;
 
             return (
               <section key={sem.id}>
-                <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(220px,320px)_auto] items-end gap-4 pb-4 border-b-2 border-[var(--ink)]">
-                  <div>
-                    <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--ink)] break-words">
-                      {sem.nom_semestre}
-                    </h2>
-                    <p className="mt-1 text-sm text-[var(--ink-soft)] tabular-nums">
-                      {sem.ues.length} UE · {semTotal} matière{semTotal > 1 ? 's' : ''}
-                    </p>
+                <div className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(210px,300px)_auto] items-start lg:items-end gap-4 pb-4">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <span className="bm-pillar-crest grid h-11 w-11 shrink-0 place-items-center rounded-xl font-mono-num text-sm font-bold text-[var(--gold)] tabular-nums">
+                      S{semIndex + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[var(--ink)] break-words">
+                        {sem.nom_semestre}
+                      </h2>
+                      <p className="mt-0.5 text-sm text-[var(--ink-soft)] tabular-nums">
+                        {sem.ues.length} UE · {semTotal} matière{semTotal > 1 ? 's' : ''}
+                      </p>
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
@@ -373,10 +384,18 @@ export function DashboardView({
                       Supprimer
                     </button>
                   </div>
+                  <div
+                    className="lg:col-span-3 h-[2px] w-full rounded-full"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, var(--ink) 0%, rgba(12, 88, 72, 0.35) 60%, rgba(236, 192, 76, 0.65) 100%)',
+                    }}
+                    aria-hidden="true"
+                  />
                 </div>
 
                 {sem.ues.length === 0 ? (
-                  <div className="mt-5 rounded-2xl border-2 border-dashed border-[#c3cfcc] p-6 text-center">
+                  <div className="bm-dropzone mt-5 p-6 text-center">
                     <p className="text-sm text-[var(--ink-soft)]">Ce semestre ne contient pas encore d&apos;UE.</p>
                     <button
                       type="button"
@@ -394,7 +413,7 @@ export function DashboardView({
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.25, delay: Math.min(ueIndex * 0.04, 0.2) }}
-                        className="glar-card flex flex-col overflow-hidden hover:border-[#b5c4bf] hover:-translate-y-0.5 transition-all"
+                        className="bm-ue-card flex flex-col"
                       >
                         <TricolorBar tally={ue.tally} size="xs" />
 
@@ -485,7 +504,7 @@ export function DashboardView({
                                     </div>
                                   </div>
 
-                                  <div className="flex items-center justify-between gap-2">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="text-xs text-[var(--mute)] tabular-nums">
                                       {mat.docs_count} support{mat.docs_count > 1 ? 's' : ''} · {mat.notes_count} note{mat.notes_count > 1 ? 's' : ''}
                                     </span>
@@ -494,7 +513,7 @@ export function DashboardView({
                                       aria-label={`Statut de ${mat.nom_matiere}`}
                                       value={mat.statut}
                                       onChange={(e) => updateStatut(mat.id, e.target.value as MatiereStatut)}
-                                      className={`rounded-full px-3 py-1 text-xs font-semibold border border-transparent hover:border-black/20 cursor-pointer ${statutToneClass(mat.statut)}`}
+                                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold border border-transparent hover:border-black/20 cursor-pointer ${statutToneClass(mat.statut)}`}
                                     >
                                       <option value="A revoir">À revoir</option>
                                       <option value="En cours">En cours</option>

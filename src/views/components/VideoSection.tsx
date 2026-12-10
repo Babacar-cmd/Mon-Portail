@@ -57,7 +57,7 @@ export function VideoSection({
     <div className="space-y-5">
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border-2 border-dashed border-[#c3cfcc] bg-[var(--paper)]/40 p-4 space-y-3"
+        className="bm-dropzone p-4 space-y-3"
       >
         <p className="font-semibold text-[var(--ink)]">Ajouter une vidéo YouTube</p>
         <div className="grid grid-cols-1 md:grid-cols-[2fr_1.2fr_auto] gap-3 items-end">
@@ -89,7 +89,7 @@ export function VideoSection({
               onChange={(e) => setTitre(e.target.value)}
             />
           </div>
-          <button type="submit" disabled={busy} className="glar-btn glar-btn-primary h-[44px]">
+          <button type="submit" disabled={busy} className="glar-btn glar-btn-primary h-[44px] w-full md:w-auto">
             <Plus className="h-4 w-4" />
             Ajouter
           </button>
@@ -97,7 +97,7 @@ export function VideoSection({
       </form>
 
       {videos.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-[#c3cfcc] px-5 py-9 text-center">
+        <div className="bm-dropzone px-5 py-9 text-center">
           <h3 className="font-display text-lg font-bold text-[var(--ink)]">{emptyTitle}</h3>
           <p className="mt-1 text-sm text-[var(--ink-soft)] max-w-md mx-auto">{emptyDesc}</p>
         </div>
@@ -109,7 +109,7 @@ export function VideoSection({
               <article
                 key={v.id}
                 id={`video-card-${v.id}`}
-                className="flex flex-col overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--card)]"
+                className="bm-ue-card flex flex-col"
               >
                 <div className="relative aspect-video bg-[var(--brand-deep)]">
                   {isPlaying ? (
@@ -133,7 +133,8 @@ export function VideoSection({
                         loading="lazy"
                         className="h-full w-full object-cover"
                       />
-                      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center h-14 w-14 rounded-full bg-[#0a2f2b]/85 text-white transition-transform group-hover:scale-110 group-hover:bg-[var(--brand)]">
+                      <span className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
+                      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center h-14 w-14 rounded-full bg-[#051b18]/88 border border-[#ecc04c]/55 text-[var(--gold)] shadow-lg transition-transform group-hover:scale-110 group-hover:bg-[#0c5848] group-hover:text-white">
                         <Play className="h-6 w-6 ml-0.5 fill-current" />
                       </span>
                     </button>
@@ -144,7 +145,7 @@ export function VideoSection({
                   <h4 className="font-display text-base font-bold leading-snug text-[var(--ink)] break-words">
                     {v.titre}
                   </h4>
-                  <div className="flex items-center gap-1 pt-1 border-t border-[var(--line-soft)]">
+                  <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-[var(--line-soft)]">
                     <button
                       type="button"
                       onClick={() => {

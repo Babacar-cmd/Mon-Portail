@@ -371,14 +371,14 @@ export function AuthView({
 
         <div className="mx-auto max-w-[1140px] px-4 sm:px-8 pt-6 sm:pt-7">
           {/* Top Bar : 3 zones épurées (Logo BM+ · Liens · CTA principal) */}
-          <header className="flex items-center justify-between gap-8">
+          <header className="flex items-center justify-between gap-3 sm:gap-8">
             <a href="#top" id="top" className="shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--gold)] rounded-xl">
               <BmPlusLogo size="md" tone="light" />
             </a>
 
             <nav
               aria-label="Navigation d'accueil"
-              className="hidden md:flex items-center gap-7 text-sm font-medium text-[#c8e0da]"
+              className="hidden md:flex items-center gap-6 lg:gap-7 text-sm font-medium text-[#c8e0da]"
             >
               <a
                 href="#apercu"
@@ -406,13 +406,13 @@ export function AuthView({
               </a>
             </nav>
 
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <a
                 href="#espace-acces"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--gold)] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#051b18] shadow-md hover:bg-[#f2cc63] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-[var(--gold)] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-[#051b18] shadow-md hover:bg-[#f2cc63] transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
               >
-                <span>{installed ? 'Accéder à mon espace' : 'Installer la plateforme'}</span>
-                <ArrowDown className="h-3.5 w-3.5" />
+                <span>{installed ? 'Accéder à mon espace' : 'Installer BM+'}</span>
+                <ArrowDown className="h-3.5 w-3.5 shrink-0" />
               </a>
             </div>
           </header>
@@ -467,7 +467,7 @@ export function AuthView({
               type="button"
               onClick={() => setSlideIdx((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
               aria-label="Photo précédente"
-              className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 grid place-items-center h-11 w-11 rounded-full border border-white/25 bg-[#041613]/70 backdrop-blur-sm hover:bg-[#041613]/95 hover:border-[var(--gold)]/60 text-white cursor-pointer transition-all"
+              className="absolute left-2.5 sm:left-5 top-[42%] sm:top-1/2 -translate-y-1/2 grid place-items-center h-10 w-10 sm:h-11 sm:w-11 rounded-full border border-white/25 bg-[#041613]/75 backdrop-blur-sm hover:bg-[#041613]/95 hover:border-[var(--gold)]/60 text-white cursor-pointer transition-all"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -475,28 +475,28 @@ export function AuthView({
               type="button"
               onClick={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
               aria-label="Photo suivante"
-              className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 grid place-items-center h-11 w-11 rounded-full border border-white/25 bg-[#041613]/70 backdrop-blur-sm hover:bg-[#041613]/95 hover:border-[var(--gold)]/60 text-white cursor-pointer transition-all"
+              className="absolute right-2.5 sm:right-5 top-[42%] sm:top-1/2 -translate-y-1/2 grid place-items-center h-10 w-10 sm:h-11 sm:w-11 rounded-full border border-white/25 bg-[#041613]/75 backdrop-blur-sm hover:bg-[#041613]/95 hover:border-[var(--gold)]/60 text-white cursor-pointer transition-all"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
 
             <div
-              className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 px-5 pb-4 pt-20 sm:px-8 sm:pb-6"
+              className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2.5 sm:gap-4 px-4 pb-3.5 pt-16 sm:px-8 sm:pb-6 sm:pt-20"
               style={{
                 background:
-                  'linear-gradient(to top, rgba(3, 18, 15, 0.94) 0%, rgba(3, 18, 15, 0.52) 55%, transparent 100%)',
+                  'linear-gradient(to top, rgba(3, 18, 15, 0.94) 0%, rgba(3, 18, 15, 0.56) 58%, transparent 100%)',
               }}
             >
-              <div>
-                <span className="block text-xs font-semibold tracking-wider text-[var(--gold)]">
+              <div className="min-w-0">
+                <span className="block text-[11px] sm:text-xs font-semibold tracking-wider text-[var(--gold)]">
                   Dédicace d&apos;excellence
                 </span>
-                <span className="block font-display text-base sm:text-xl font-bold text-white mt-0.5">
+                <span className="block font-display text-sm sm:text-xl font-bold text-white mt-0.5 leading-snug">
                   {currentSlide.label}
                 </span>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 shrink-0">
                 <span className="font-mono-num text-xs text-white/75 tabular-nums">
                   {String(slideIdx + 1).padStart(2, '0')} / {String(HERO_SLIDES.length).padStart(2, '0')}
                 </span>
@@ -523,12 +523,12 @@ export function AuthView({
             <p className="text-xs font-semibold tracking-wider text-[#9fc4bb] mb-5">
               Établissements d&apos;honneur
             </p>
-            <div className="grid grid-cols-5 gap-3 sm:gap-6">
+            <div className="flex flex-wrap justify-center gap-x-5 gap-y-4 sm:grid sm:grid-cols-5 sm:gap-6">
               {SCHOOLS.map((school, idx) => (
                 <div
                   key={school.name}
                   title={school.full}
-                  className="glar-school grid justify-items-center gap-2"
+                  className="glar-school grid justify-items-center gap-2 min-w-[64px]"
                   style={{ ['--i' as string]: idx }}
                 >
                   <div className="glar-school-img h-14 w-14 sm:h-[68px] sm:w-[68px] overflow-hidden rounded-full border-2 border-white/35 bg-[#06201c] shadow-lg">
@@ -1075,7 +1075,7 @@ export function AuthView({
                           maxLength={6}
                           required
                           autoComplete="one-time-code"
-                          className="glar-input font-mono-num text-center text-2xl tracking-[0.4em]"
+                          className="glar-input font-mono-num text-center text-xl sm:text-2xl tracking-[0.25em] sm:tracking-[0.4em]"
                           placeholder="000000"
                           value={verificationCode}
                           onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -1257,12 +1257,12 @@ export function AuthView({
                   <label htmlFor="dedication-secret-input" className="block text-sm font-semibold">
                     Mot de passe secret
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       ref={secretInputRef}
                       id="dedication-secret-input"
                       type="password"
-                      className="glar-input bg-white/95"
+                      className="glar-input bg-white/95 min-w-0 flex-1"
                       placeholder="Mot de passe"
                       autoComplete="off"
                       value={secretInput}

@@ -1,5 +1,16 @@
 import { FormEvent, useRef, useState } from 'react';
-import { ChevronRight, Download, Eye, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import {
+  ChevronRight,
+  Download,
+  Eye,
+  FileText,
+  Film,
+  NotebookPen,
+  Pencil,
+  Plus,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { useMatiereController } from '../../controllers/useMatiereController';
 import type { MatiereStatut, NoteItem } from '../../models/types';
 import { DocumentPreviewModal } from '../components/DocumentPreviewModal';
@@ -105,50 +116,82 @@ export function MatiereView({
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-6 py-8 pb-16 space-y-7">
-      {/* Fil d'Ariane */}
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-1.5 text-sm text-[var(--ink-soft)]">
-        <button
-          type="button"
-          onClick={onBack}
-          className="font-semibold text-[var(--brand)] hover:underline cursor-pointer"
-        >
-          Mon programme
-        </button>
-        <ChevronRight className="h-3.5 w-3.5 text-[var(--mute)]" />
-        <span>{matiere.nom_semestre}</span>
-        <ChevronRight className="h-3.5 w-3.5 text-[var(--mute)]" />
-        <span>{matiere.nom_ue}</span>
-      </nav>
+      {/* En-tête architectural de la matière */}
+      <section className="glar-hero-surface bm-hero-panel text-white p-6 sm:p-8 space-y-5">
+        <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-[#c3dcd5]">
+          <button
+            type="button"
+            onClick={onBack}
+            className="font-semibold text-[var(--gold)] hover:underline cursor-pointer"
+          >
+            Mon programme
+          </button>
+          <ChevronRight className="h-3.5 w-3.5 text-[#7ea89e]" />
+          <span>{matiere.nom_semestre}</span>
+          <ChevronRight className="h-3.5 w-3.5 text-[#7ea89e]" />
+          <span className="text-white font-medium">{matiere.nom_ue}</span>
+        </nav>
 
-      {/* En-tête matière */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[var(--ink)] break-words">
-            {matiere.nom_matiere}
-          </h1>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-sm font-semibold ${statutToneClass(matiere.statut)}`}>
-              <span className="h-2 w-2 rounded-full bg-current" />
-              {statutText}
-            </span>
-            <select
-              aria-label="Changer le statut de la matière"
-              value={matiere.statut}
-              onChange={(e) => updateStatut(e.target.value as MatiereStatut)}
-              className="rounded-lg border border-[var(--line)] bg-white px-3 py-1.5 text-sm font-medium text-[var(--ink)] cursor-pointer"
-            >
-              <option value="A revoir">Passer à : À revoir</option>
-              <option value="En cours">Passer à : En cours</option>
-              <option value="Revisée">Passer à : Révisée</option>
-            </select>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="space-y-3 min-w-0 flex-1 basis-[240px]">
+            <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white break-words">
+              {matiere.nom_matiere}
+            </h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className={`inline-flex items-center rounded-lg px-3 py-1 text-xs font-semibold ${statutToneClass(matiere.statut)}`}>
+                {statutText}
+              </span>
+              <select
+                aria-label="Changer le statut de la matière"
+                value={matiere.statut}
+                onChange={(e) => updateStatut(e.target.value as MatiereStatut)}
+                className="rounded-xl border border-white/20 bg-[#072621]/90 px-3 py-2 sm:py-1.5 text-sm font-medium text-white hover:border-[var(--gold)]/55 focus:outline-none focus:border-[var(--gold)] cursor-pointer max-w-full"
+              >
+                <option value="A revoir">Passer à : À revoir</option>
+                <option value="En cours">Passer à : En cours</option>
+                <option value="Revisée">Passer à : Révisée</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="w-full sm:w-auto grid grid-cols-3 gap-4 sm:gap-7 tabular-nums pt-4 sm:pt-0 border-t sm:border-t-0 sm:border-l border-white/15 sm:pl-7 text-center sm:text-left">
+            <div>
+              <div className="font-display text-2xl font-bold leading-none text-[var(--gold)]">
+                {documents.length}
+              </div>
+              <div className="mt-1 text-[11px] uppercase tracking-wider text-[#9fc4bb] font-semibold">
+                Support{documents.length > 1 ? 's' : ''}
+              </div>
+            </div>
+            <div>
+              <div className="font-display text-2xl font-bold leading-none text-white">
+                {videos.length}
+              </div>
+              <div className="mt-1 text-[11px] uppercase tracking-wider text-[#9fc4bb] font-semibold">
+                Vidéo{videos.length > 1 ? 's' : ''}
+              </div>
+            </div>
+            <div>
+              <div className="font-display text-2xl font-bold leading-none text-white">
+                {notes.length}
+              </div>
+              <div className="mt-1 text-[11px] uppercase tracking-wider text-[#9fc4bb] font-semibold">
+                Note{notes.length > 1 ? 's' : ''}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Supports de cours */}
-      <section className="glar-card overflow-hidden">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">Supports de cours</h2>
+      <section className="bm-section-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
+          <div className="flex items-center gap-3">
+            <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+              <FileText className="h-4 w-4" />
+            </span>
+            <h2 className="font-display text-xl font-bold text-[var(--ink)]">Supports de cours</h2>
+          </div>
           <span className="text-sm text-[var(--ink-soft)] tabular-nums">
             {documents.length} fichier{documents.length > 1 ? 's' : ''}
           </span>
@@ -156,7 +199,7 @@ export function MatiereView({
 
         <div className="p-6 space-y-6">
           {documents.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-[#c3cfcc] py-8 px-4 text-center">
+            <div className="bm-dropzone py-8 px-4 text-center">
               <h3 className="font-display text-lg font-bold text-[var(--ink)]">Aucun support pour le moment</h3>
               <p className="mt-1 text-sm text-[var(--ink-soft)]">
                 Ajoutez vos PDF, présentations ou fiches de TD ci-dessous.
@@ -165,20 +208,22 @@ export function MatiereView({
           ) : (
             <ul className="divide-y divide-[var(--line-soft)]">
               {documents.map((doc) => (
-                <li key={doc.id} className="flex flex-wrap items-center gap-3 sm:gap-4 py-3.5 first:pt-0 last:pb-0">
-                  <span className={`grid place-items-center h-11 w-11 shrink-0 rounded-lg text-xs font-extrabold tracking-wide ${extClass(doc.ext)}`}>
-                    {(doc.ext || 'DOC').toUpperCase()}
-                  </span>
-                  <div className="flex-1 min-w-[200px]">
-                    <span className="block font-semibold text-[var(--ink)] break-words">
-                      {doc.document_name}
+                <li key={doc.id} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 py-3.5 first:pt-0 last:pb-0">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <span className={`grid place-items-center h-11 w-11 shrink-0 rounded-lg text-xs font-extrabold tracking-wide ${extClass(doc.ext)}`}>
+                      {(doc.ext || 'DOC').toUpperCase()}
                     </span>
-                    <span className="block text-xs text-[var(--mute)] tabular-nums mt-0.5">
-                      {formatBytes(doc.file_size)}
-                      {doc.created_at ? ` · Ajouté le ${new Date(doc.created_at).toLocaleDateString('fr-FR')}` : ''}
-                    </span>
+                    <div className="flex-1 min-w-0">
+                      <span className="block font-semibold text-[var(--ink)] break-words">
+                        {doc.document_name}
+                      </span>
+                      <span className="block text-xs text-[var(--mute)] tabular-nums mt-0.5">
+                        {formatBytes(doc.file_size)}
+                        {doc.created_at ? ` · Ajouté le ${new Date(doc.created_at).toLocaleDateString('fr-FR')}` : ''}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 w-full sm:w-auto sm:justify-end">
                     {doc.ouvrable && (
                       <button
                         type="button"
@@ -218,25 +263,25 @@ export function MatiereView({
 
           <form
             onSubmit={handleUpload}
-            className="rounded-xl border-2 border-dashed border-[#c3cfcc] bg-[var(--paper)]/40 p-4 space-y-2.5"
+            className="bm-dropzone p-4 space-y-2.5"
           >
             <p className="font-semibold text-[var(--ink)]">Ajouter des fichiers</p>
             <p className="text-sm text-[var(--mute)]">
               Formats acceptés : PDF, Word, Excel, PowerPoint, texte (max 25 Mo par fichier). Sélection multiple possible.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
               <input
                 ref={fileInputRef}
                 type="file"
                 multiple
                 accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
                 onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))}
-                className="flex-1 min-w-[220px] text-sm text-[var(--ink-soft)] file:mr-3 file:rounded-lg file:border file:border-[var(--line)] file:bg-white file:px-3.5 file:py-2 file:font-semibold file:text-[var(--ink)] file:cursor-pointer"
+                className="w-full sm:flex-1 min-w-0 text-sm text-[var(--ink-soft)] file:mr-3 file:rounded-lg file:border file:border-[var(--line)] file:bg-white file:px-3.5 file:py-2 file:font-semibold file:text-[var(--ink)] file:cursor-pointer"
               />
               <button
                 type="submit"
                 disabled={busy || selectedFiles.length === 0}
-                className="glar-btn glar-btn-primary"
+                className="glar-btn glar-btn-primary w-full sm:w-auto shrink-0"
               >
                 <Upload className="h-4 w-4" />
                 {busy ? 'Envoi…' : 'Téléverser'}
@@ -247,9 +292,14 @@ export function MatiereView({
       </section>
 
       {/* Vidéos de la matière */}
-      <section className="glar-card overflow-hidden">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">Vidéos</h2>
+      <section className="bm-section-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
+          <div className="flex items-center gap-3">
+            <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+              <Film className="h-4 w-4" />
+            </span>
+            <h2 className="font-display text-xl font-bold text-[var(--ink)]">Vidéos</h2>
+          </div>
           <span className="text-sm text-[var(--ink-soft)] tabular-nums">
             {videos.length} vidéo{videos.length > 1 ? 's' : ''}
           </span>
@@ -270,9 +320,14 @@ export function MatiereView({
       </section>
 
       {/* Notes et résumés */}
-      <section className="glar-card overflow-hidden">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">Notes et résumés</h2>
+      <section className="bm-section-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-b border-[var(--line)]">
+          <div className="flex items-center gap-3">
+            <span className="bm-pillar-crest grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--gold)]">
+              <NotebookPen className="h-4 w-4" />
+            </span>
+            <h2 className="font-display text-xl font-bold text-[var(--ink)]">Notes et résumés</h2>
+          </div>
           <span className="text-sm text-[var(--ink-soft)] tabular-nums">
             {notes.length} note{notes.length > 1 ? 's' : ''}
           </span>
@@ -280,7 +335,7 @@ export function MatiereView({
 
         <div className="p-6 space-y-6">
           {notes.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-[#c3cfcc] py-8 px-4 text-center">
+            <div className="bm-dropzone py-8 px-4 text-center">
               <h3 className="font-display text-lg font-bold text-[var(--ink)]">Aucune note pour le moment</h3>
               <p className="mt-1 text-sm text-[var(--ink-soft)]">
                 Rédigez vos fiches de révision, points clés ou questions à revoir ci-dessous.
@@ -291,15 +346,12 @@ export function MatiereView({
               {notes.map((n) => (
                 <article
                   key={n.id}
-                  className="flex flex-col gap-3 rounded-xl border border-[var(--line)] bg-[#fbfcfc] p-4"
+                  className="bm-ue-card flex flex-col gap-3 p-4"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[var(--brand)] shrink-0" aria-hidden="true" />
-                      <h3 className="font-display text-lg font-bold leading-snug text-[var(--ink)] break-words">
-                        {n.titre}
-                      </h3>
-                    </div>
+                    <h3 className="font-display text-lg font-bold leading-snug text-[var(--ink)] break-words min-w-0">
+                      {n.titre}
+                    </h3>
                     <span className="text-xs text-[var(--mute)] shrink-0 tabular-nums">
                       {n.created_at ? new Date(n.created_at).toLocaleDateString('fr-FR') : ''}
                     </span>
@@ -343,7 +395,7 @@ export function MatiereView({
 
           <form
             onSubmit={handleAddNote}
-            className="rounded-xl border-2 border-dashed border-[#c3cfcc] bg-[var(--paper)]/40 p-5 space-y-4"
+            className="bm-dropzone p-5 space-y-4"
           >
             <p className="font-semibold text-[var(--ink)]">Nouvelle note</p>
             <div className="space-y-1.5">
