@@ -74,6 +74,7 @@ apiRouter.get('/matieres/:id', matiereCtrl.getMatiereDetail);
 apiRouter.post('/matieres/:id/documents', matiereCtrl.uploadDocuments);
 apiRouter.delete('/matieres/:id/documents/:docId', matiereCtrl.deleteDocument);
 apiRouter.get('/documents/:id', matiereCtrl.serveDocument);
+apiRouter.get('/documents/:id/preview', matiereCtrl.previewDocumentExtracted);
 apiRouter.post('/matieres/:id/notes', matiereCtrl.addNote);
 apiRouter.put('/matieres/:id/notes/:noteId', matiereCtrl.editNote);
 apiRouter.delete('/matieres/:id/notes/:noteId', matiereCtrl.deleteNote);

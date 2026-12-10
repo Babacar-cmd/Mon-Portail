@@ -86,6 +86,19 @@ export interface DocumentItem {
   created_at: string;
 }
 
+export type DocumentPreviewKind = 'pdf' | 'text' | 'docx' | 'doc-legacy' | 'pptx' | 'ppt-legacy';
+
+export interface DocumentPreviewData {
+  doc: DocumentItem;
+  kind: DocumentPreviewKind;
+  mimeType: string;
+  blobUrl?: string;
+  arrayBuffer?: ArrayBuffer;
+  text?: string;
+  slides?: string[];
+  format?: string;
+}
+
 export interface NoteItem {
   id: number;
   matiere_id: number;

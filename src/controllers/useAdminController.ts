@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../models/apiClient';
-import type { AdminOverviewData, DocumentItem, SupervisedUserDetail } from '../models/types';
+import type { AdminOverviewData, DocumentItem, DocumentPreviewData, SupervisedUserDetail } from '../models/types';
 
-export interface AdminPreviewState {
-  doc: DocumentItem;
-  blobUrl: string;
-  mimeType: string;
-  text?: string;
-}
+export type AdminPreviewState = DocumentPreviewData;
 
 export function useAdminController(notify: (kind: 'success' | 'error', text: string) => void) {
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
@@ -121,8 +116,8 @@ export function useAdminController(notify: (kind: 'success' | 'error', text: str
   const openDocument = useCallback(
     async (doc: DocumentItem, download = false) => {
       try {
-        const fetched = await api.fetchDocumentBlob(doc.id, download);
         if (download || !doc.ouvrable) {
+          const fetched = await api.fetchDocumentBlob(doc.id, true);
           const a = document.createElement('a');
           a.href = fetched.blobUrl;
           a.download = doc.document_name;
@@ -132,9 +127,10 @@ export function useAdminController(notify: (kind: 'success' | 'error', text: str
           setTimeout(() => URL.revokeObjectURL(fetched.blobUrl), 5000);
           return;
         }
+        const previewData = await api.fetchDocumentPreview(doc);
         setPreview((prev) => {
           if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
-          return { doc, ...fetched };
+          return previewData;
         });
       } catch (err) {
         notify('error', (err as Error).message);

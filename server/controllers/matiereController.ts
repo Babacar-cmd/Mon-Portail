@@ -10,8 +10,10 @@ import {
   queryOne,
 } from '../models/databaseModel.ts';
 import { requireAuth } from '../middleware/authMiddleware.ts';
+import { extractLegacyPptSlides, extractLegacyWordText } from '../services/legacyDocExtractor.ts';
 
 const ALLOWED_EXTENSIONS = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt']);
+export const PREVIEWABLE_EXTENSIONS = new Set(['pdf', 'txt', 'doc', 'docx', 'ppt', 'pptx']);
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
 const MIME_MAP: Record<string, string> = {
@@ -91,7 +93,7 @@ export async function getMatiereDetail(req: Request, res: Response): Promise<voi
       document_name: d.document_name,
       file_size: Number(d.file_size || 0),
       ext,
-      ouvrable: ext === 'pdf' || ext === 'txt',
+      ouvrable: PREVIEWABLE_EXTENSIONS.has(ext),
       created_at: d.created_at,
     };
   });
@@ -207,7 +209,7 @@ export async function serveDocument(req: Request, res: Response): Promise<void> 
     return;
   }
 
-  const download = req.query.dl === '1' || (ext !== 'pdf' && ext !== 'txt');
+  const download = req.query.dl === '1';
   const asciiName = doc.document_name.replace(/[^A-Za-z0-9._-]/g, '_');
   res.setHeader('Content-Type', contentType);
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -240,6 +242,67 @@ export async function serveDocument(req: Request, res: Response): Promise<void> 
   }
 
   res.status(404).send('Fichier introuvable.');
+}
+
+function readDocumentBuffer(doc: DbDocument): Buffer | null {
+  if (doc.document_path.startsWith('asset:')) {
+    const baseDir = path.resolve(process.cwd(), 'public/assets/aistudio');
+    const relFile = path.basename(doc.document_path.slice('asset:'.length));
+    const resolved = path.resolve(baseDir, relFile);
+    if (!resolved.startsWith(baseDir + path.sep) || !fs.existsSync(resolved)) {
+      return null;
+    }
+    return fs.readFileSync(resolved);
+  }
+  if (doc.file_data_base64) {
+    return Buffer.from(doc.file_data_base64, 'base64');
+  }
+  return null;
+}
+
+export async function previewDocumentExtracted(req: Request, res: Response): Promise<void> {
+  const ctx = await requireAuth(req, res);
+  if (!ctx) return;
+
+  const docId = Number(req.params.id || 0);
+  const doc = await queryOne<DbDocument & { owner_id: number }>(
+    `SELECT d.*, u.user_id AS owner_id
+     FROM documents d
+     JOIN matieres m ON d.matiere_id = m.id
+     JOIN ues u ON m.ue_id = u.id
+     WHERE d.id = ?`,
+    [docId]
+  );
+
+  if (!doc) {
+    res.status(404).json({ error: 'Document introuvable.' });
+    return;
+  }
+  if (Number(doc.owner_id) !== ctx.user.id && ctx.user.role !== 'admin') {
+    res.status(403).json({ error: 'Accès refusé.' });
+    return;
+  }
+
+  const buf = readDocumentBuffer(doc);
+  if (!buf) {
+    res.status(404).json({ error: 'Fichier introuvable.' });
+    return;
+  }
+
+  const ext = path.extname(doc.document_name).replace('.', '').toLowerCase();
+  if (ext === 'doc') {
+    const extracted = await extractLegacyWordText(buf);
+    res.json({ kind: 'doc-legacy', format: extracted.format, text: extracted.text });
+    return;
+  }
+
+  if (ext === 'ppt') {
+    const slides = await extractLegacyPptSlides(buf);
+    res.json({ kind: 'ppt-legacy', slides });
+    return;
+  }
+
+  res.status(400).json({ error: 'Extraction serveur réservée aux formats .doc et .ppt.' });
 }
 
 export async function deleteDocument(req: Request, res: Response): Promise<void> {

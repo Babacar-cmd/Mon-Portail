@@ -585,3 +585,34 @@ textarea.glar-input {
     display: none;
   }
 }
+
+/* ---------- Visionneuse Word (.docx) & PowerPoint (.pptx) ---------- */
+.bm-docx-host .bm-docx-wrapper {
+  background: transparent !important;
+  padding: 16px 8px 32px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 20px !important;
+}
+
+.bm-docx-host .bm-docx-wrapper > section.bm-docx {
+  box-shadow: 0 10px 30px -10px rgba(5, 27, 24, 0.22), 0 0 0 1px rgba(12, 88, 72, 0.08) !important;
+  border-radius: 6px;
+  margin-bottom: 0 !important;
+  max-width: 100%;
+}
+
+.bm-pptx-host .pptx-preview-wrapper {
+  background: transparent !important;
+  overflow: visible !important;
+  margin: 0 auto !important;
+}
+
+.bm-pptx-host [class*="pptx-preview-slide-wrapper-"] {
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  box-shadow: 0 16px 38px -12px rgba(5, 27, 24, 0.34), 0 0 0 1px rgba(12, 88, 72, 0.14) !important;
+  margin: 0 auto !important;
+}
+

@@ -2,6 +2,8 @@ import type {
   AdminOverviewData,
   BootstrapResponse,
   DedicationContent,
+  DocumentItem,
+  DocumentPreviewData,
   MatiereDetailData,
   MatiereStatut,
   Portail,
@@ -387,6 +389,59 @@ export const api = {
       text = await blob.text();
     }
     return { blobUrl, mimeType, text };
+  },
+
+  async fetchDocumentPreview(doc: DocumentItem): Promise<DocumentPreviewData> {
+    const ext = (doc.ext || doc.document_name.split('.').pop() || '').toLowerCase();
+
+    if (ext === 'doc' || ext === 'ppt') {
+      const data = await request<{
+        kind: 'doc-legacy' | 'ppt-legacy';
+        format?: string;
+        text?: string;
+        slides?: string[];
+      }>(`/api/documents/${doc.id}/preview`);
+      return {
+        doc,
+        kind: data.kind,
+        mimeType: ext === 'doc' ? 'application/msword' : 'application/vnd.ms-powerpoint',
+        text: data.text,
+        slides: data.slides,
+        format: data.format,
+      };
+    }
+
+    const headers = new Headers({ 'X-Requested-With': 'XMLHttpRequest' });
+    if (authToken) {
+      headers.set('Authorization', `Bearer ${authToken}`);
+    }
+    if (activePortailId) {
+      headers.set('X-Portail-Id', String(activePortailId));
+    }
+    const res = await fetch(`/api/documents/${doc.id}`, {
+      headers,
+      credentials: 'same-origin',
+    });
+    if (!res.ok) {
+      throw new ApiError('Impossible de charger le document.', res.status);
+    }
+    const mimeType = res.headers.get('content-type') || 'application/octet-stream';
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+
+    if (ext === 'docx') {
+      const arrayBuffer = await blob.arrayBuffer();
+      return { doc, kind: 'docx', mimeType, blobUrl, arrayBuffer };
+    }
+    if (ext === 'pptx') {
+      const arrayBuffer = await blob.arrayBuffer();
+      return { doc, kind: 'pptx', mimeType, blobUrl, arrayBuffer };
+    }
+    if (ext === 'txt' || mimeType.startsWith('text/')) {
+      const text = await blob.text();
+      return { doc, kind: 'text', mimeType, blobUrl, text };
+    }
+    return { doc, kind: 'pdf', mimeType, blobUrl };
   },
 
   addNote(matiereId: number, titre: string, contenu: string): Promise<{ ok: boolean }> {

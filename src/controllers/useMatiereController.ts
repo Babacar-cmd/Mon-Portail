@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../models/apiClient';
-import type { DocumentItem, MatiereDetailData, MatiereStatut } from '../models/types';
+import type { DocumentItem, DocumentPreviewData, MatiereDetailData, MatiereStatut } from '../models/types';
 
-export interface PreviewDocState {
-  doc: DocumentItem;
-  blobUrl: string;
-  mimeType: string;
-  text?: string;
-}
+export type PreviewDocState = DocumentPreviewData;
 
 export function useMatiereController(
   matiereId: number,
@@ -89,8 +84,8 @@ export function useMatiereController(
   const openDocument = useCallback(
     async (doc: DocumentItem, download = false) => {
       try {
-        const fetched = await api.fetchDocumentBlob(doc.id, download);
         if (download || !doc.ouvrable) {
+          const fetched = await api.fetchDocumentBlob(doc.id, true);
           const a = document.createElement('a');
           a.href = fetched.blobUrl;
           a.download = doc.document_name;
@@ -100,9 +95,10 @@ export function useMatiereController(
           setTimeout(() => URL.revokeObjectURL(fetched.blobUrl), 5000);
           return;
         }
+        const previewData = await api.fetchDocumentPreview(doc);
         setPreview((prev) => {
           if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
-          return { doc, ...fetched };
+          return previewData;
         });
       } catch (err) {
         notify('error', (err as Error).message || 'Impossible de charger le fichier.');

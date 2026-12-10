@@ -18,6 +18,7 @@ import {
 import { requireAdmin } from '../middleware/authMiddleware.ts';
 import { buildUserProgrammeTree } from './programmeController.ts';
 import { getUserSoutenanceData } from './soutenanceController.ts';
+import { PREVIEWABLE_EXTENSIONS } from './matiereController.ts';
 
 export async function getAdminOverview(req: Request, res: Response): Promise<void> {
   const ctx = await requireAdmin(req, res);
@@ -150,7 +151,7 @@ export async function inspectUserSpace(req: Request, res: Response): Promise<voi
       document_name: d.document_name,
       file_size: Number(d.file_size || 0),
       ext,
-      ouvrable: ext === 'pdf' || ext === 'txt',
+      ouvrable: PREVIEWABLE_EXTENSIONS.has(ext),
       created_at: d.created_at,
     };
   });

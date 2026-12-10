@@ -72,7 +72,7 @@ export default defineConfig(() => {
             'assets/aistudio/EMS1_fbe57850.png',
             'assets/aistudio/LSED1_50fc8d20.png',
           ],
-          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
